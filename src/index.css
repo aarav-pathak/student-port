@@ -1,0 +1,153 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-heading: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --color-indigo-50: #f6fae9;
+  --color-indigo-100: #edf5d4;
+  --color-indigo-200: #dceab2;
+  --color-indigo-300: #c2d984;
+  --color-indigo-400: #a5c85a;
+  --color-indigo-500: #80a936;
+  --color-indigo-600: #4d6f12;
+  --color-indigo-700: #3f5c0f;
+  --color-indigo-800: #344a14;
+  --color-indigo-900: #2a3b15;
+  --color-indigo-primary: #4D6F12;
+  --color-bg-dark: #171b16;
+  --color-bg-light: #f2f3ef;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+  }
+
+  h1, h2, h3, h4, .font-heading {
+    font-family: var(--font-heading);
+  }
+
+  body {
+    background-color: #f2f3ef;
+    color: #192018;
+    overflow-x: hidden;
+  }
+
+  .dark body {
+    background-color: #171b16;
+    color: #f1f3ee;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Quiet white surfaces echo the paper cards in the mobile reference. */
+.glass-panel {
+  background: #ffffff;
+  border: 1px solid rgba(31, 40, 28, 0.07);
+  box-shadow: 0 2px 8px rgba(30, 38, 26, 0.035);
+}
+
+.dark .glass-panel {
+  background: #20251f;
+  border: 1px solid rgba(248, 250, 242, 0.09);
+  box-shadow: none;
+}
+
+.glass-subtle {
+  background: #f7f8f4;
+  border: 1px solid rgba(31, 40, 28, 0.07);
+}
+
+.dark .glass-subtle {
+  background: #292f28;
+  border: 1px solid rgba(248, 250, 242, 0.07);
+}
+
+.lime-highlight {
+  border-color: #d7e9a6 !important;
+  background: #e5f4b9 !important;
+  color: #263617;
+}
+.dark .lime-highlight { border-color: #495d2b !important; background: #2d3920 !important; color: #eff5e2; }
+.completion-highlight { position: relative; overflow: hidden; }
+.completion-highlight .completion-check { display: inline-flex; height: 28px; width: 28px; align-items: center; justify-content: center; border-radius: 50%; background: rgba(255,255,255,.74); color: #456b12; }
+.completion-highlight .completion-count { font-size: 30px; font-variant-numeric: tabular-nums; line-height: 1; font-weight: 600; }
+.completion-highlight .completion-count small { font-size: 14px; font-weight: 500; color: #526142; }
+.class-histogram .recharts-cartesian-grid-horizontal line { stroke: rgba(50, 62, 41, .1); }
+
+/* Clear, touch-friendly form fields in both themes. */
+input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']),
+textarea,
+select {
+  border: 1px solid #899482;
+  background-color: #fff;
+  color: #192018;
+  border-radius: 0.75rem;
+  min-height: 2.75rem;
+  color-scheme: light;
+}
+
+.dark input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']),
+.dark textarea,
+.dark select {
+  border-color: #74816d;
+  background-color: #20251f;
+  color: #f1f3ee;
+  color-scheme: dark;
+}
+
+input:disabled,
+textarea:disabled,
+select:disabled {
+  background-color: #eef0eb;
+  color: #596252;
+  cursor: not-allowed;
+}
+
+.dark input:disabled,
+.dark textarea:disabled,
+.dark select:disabled {
+  background-color: #2b3129;
+  color: #a9b1a4;
+}
+
+input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 2px solid #4d6f12;
+  outline-offset: 2px;
+}
+
+.dark input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):focus-visible,
+.dark textarea:focus-visible,
+.dark select:focus-visible {
+  outline-color: #a5c85a;
+}
+
+input[type='checkbox'],
+input[type='radio'] {
+  accent-color: #4d6f12;
+}
+
+/* Official Print/Preview styling — strictly matches school reference */
+.official-portfolio-sheet {
+  background: #ffffff;
+  color: #111827;
+  font-family: "Inter", Arial, sans-serif;
+}
+
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+}
