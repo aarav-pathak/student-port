@@ -108,14 +108,16 @@ export function TeacherDashboardPage() {
   }
 
   const analytics = calculateClassAnalytics(portfolios, examConfigs, institution)
-  const subjectChartData = analytics.subjectStats.map((s) => {
-    const val = s.average !== null ? Math.round(s.average) : 0
-    return {
-      name: s.subject.name.replace('Mathematics', 'Math').replace('Computer', 'Comp'),
-      average: val,
-      label: s.average !== null ? `${val}%` : '—',
-    }
-  })
+  const subjectChartData = analytics.subjectStats
+    .filter((s) => s.average !== null)
+    .map((s) => {
+      const val = Math.round(s.average!)
+      return {
+        name: s.subject.name.replace('Mathematics', 'Math').replace('Computer', 'Comp'),
+        average: val,
+        label: `${val}%`,
+      }
+    })
   const strongestSubject = Math.max(...subjectChartData.map((subject) => subject.average), 0)
 
   return (

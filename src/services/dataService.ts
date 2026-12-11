@@ -35,7 +35,7 @@ import {
 } from '@/types/domain'
 
 const STORAGE_KEY = 'classpulse_local_store_v1'
-const DEMO_SEED_VERSION = 5
+const DEMO_SEED_VERSION = 6
 
 interface LocalStoreState {
   institution: Institution
@@ -124,39 +124,17 @@ function getInitialStore(): LocalStoreState {
     }
   }
 
-  const teacher = demoProfiles[0]
-  const assignment = demoAssignments[0]
-  const seededPortfolios = saved.portfolios
-    .filter((portfolio) => !/^portfolio-8-\d+$/.test(portfolio.id) && portfolio.classId !== legacyClassId)
-    .map((portfolio) => normalizeStoredPortfolio(portfolio))
-    .map((portfolio) => portfolio.classId === DEMO_CLASS_ID || portfolio.classId === legacyClassId
-      ? { ...portfolio, classId: DEMO_CLASS_ID, className: '8', sectionId: null, sectionName: '', classTeacherName: teacher.fullName }
-      : portfolio)
-  return {
-    ...saved,
-    institution: demoInstitution,
-    profiles: saved.profiles
-      .filter((profile) => profile.id !== legacyTeacherId && profile.id !== '66666666-6666-6666-6666-666666666666')
-      .map((profile) => profile.id === teacher.id ? teacher : profile),
-    classes: saved.classes
-      .filter((schoolClass) => schoolClass.id !== legacyClassId)
-      .map((schoolClass) => schoolClass.id === DEMO_CLASS_ID ? demoClasses[0] : schoolClass),
-    sections: saved.sections.filter((section) => section.classId !== DEMO_CLASS_ID && section.classId !== legacyClassId),
-    assignments: [
-      ...saved.assignments.filter((item) => item.classId !== DEMO_CLASS_ID && item.classId !== legacyClassId),
-      assignment,
-    ],
-    sessions: [demoSessions[0], ...saved.sessions.filter((session) => session.id !== DEMO_SESSION_ID && session.id !== '22222222-2222-2222-2222-222222222223')],
-    portfolios: seededPortfolios,
-    examConfigs: [
-      ...saved.examConfigs.filter((config) => config.classId !== DEMO_CLASS_ID && config.classId !== legacyClassId),
-      ...demoExamConfigs,
-    ],
-    auditLogs: saved.auditLogs
-      .filter((entry) => !['audit-1', 'audit-2'].includes(entry.id) && !/^portfolio-8-\d+$/.test(entry.entityId))
-      .map((entry) => entry.actorId === teacher.id ? { ...entry, actorName: teacher.fullName } : entry),
-    seedVersion: DEMO_SEED_VERSION,
-  }
+    return {
+      ...defaults,
+      ...saved,
+      institution: demoInstitution,
+      profiles: demoProfiles,
+      classes: demoClasses,
+      assignments: demoAssignments,
+      examConfigs: demoExamConfigs,
+      portfolios: import.meta.env.MODE === 'test' ? [] : createDemoPortfolios(),
+      seedVersion: DEMO_SEED_VERSION,
+    }
 }
 
 let store: LocalStoreState = getInitialStore()

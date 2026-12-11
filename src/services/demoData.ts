@@ -5,7 +5,6 @@ import {
   OFFICIAL_MONTHS,
   OFFICIAL_SKILLS,
   OFFICIAL_SUBJECTS,
-  SKILL_CATEGORIES,
   type AcademicSession,
   type AuditLogEntry,
   type ClassSection,
@@ -13,8 +12,9 @@ import {
   type ExamConfiguration,
   type Institution,
   type SchoolClass,
-  type SkillRating,
+  type SchoolGrade,
   type StudentPortfolio,
+  type SubjectCode,
   type UserProfile,
 } from '@/types/domain'
 
@@ -101,95 +101,263 @@ export const demoAssignments: ClassTeacherAssignment[] = [
 ]
 
 export const demoExamConfigs: ExamConfiguration[] = [
-  { id: 'cfg-ut1', institutionId: DEMO_INSTITUTION_ID, academicSessionId: DEMO_SESSION_ID, classId: DEMO_CLASS_ID, examCode: 'ut1', subjectCode: 'all', maxMarks: 25, isDue: true },
+  { id: 'cfg-ut1', institutionId: DEMO_INSTITUTION_ID, academicSessionId: DEMO_SESSION_ID, classId: DEMO_CLASS_ID, examCode: 'ut1', subjectCode: 'all', maxMarks: 25, isDue: false },
   { id: 'cfg-hy', institutionId: DEMO_INSTITUTION_ID, academicSessionId: DEMO_SESSION_ID, classId: DEMO_CLASS_ID, examCode: 'half_yearly', subjectCode: 'all', maxMarks: 80, isDue: true },
+  { id: 'cfg-hy-comp', institutionId: DEMO_INSTITUTION_ID, academicSessionId: DEMO_SESSION_ID, classId: DEMO_CLASS_ID, examCode: 'half_yearly', subjectCode: 'computer', maxMarks: 50, isDue: true },
+  { id: 'cfg-hy-gk', institutionId: DEMO_INSTITUTION_ID, academicSessionId: DEMO_SESSION_ID, classId: DEMO_CLASS_ID, examCode: 'half_yearly', subjectCode: 'gk', maxMarks: 50, isDue: true },
   { id: 'cfg-ut2', institutionId: DEMO_INSTITUTION_ID, academicSessionId: DEMO_SESSION_ID, classId: DEMO_CLASS_ID, examCode: 'ut2', subjectCode: 'all', maxMarks: 20, isDue: true },
   { id: 'cfg-ann', institutionId: DEMO_INSTITUTION_ID, academicSessionId: DEMO_SESSION_ID, classId: DEMO_CLASS_ID, examCode: 'annual', subjectCode: 'all', maxMarks: 100, isDue: false },
 ]
 
-const SAMPLE_CLASS8_STUDENTS: Array<{
+interface RealStudentRow {
   rollNo: string
-  admissionNo: string
   studentName: string
   parentName: string
-  ratio: number
-}> = [
-  { rollNo: '1', admissionNo: '2022/01', studentName: 'Aarav Mishra', parentName: 'Ramesh Mishra', ratio: 0.88 },
-  { rollNo: '2', admissionNo: '2022/02', studentName: 'Ananya Tiwari', parentName: 'Sunita Tiwari', ratio: 0.91 },
-  { rollNo: '3', admissionNo: '2022/03', studentName: 'Devansh Gupta', parentName: 'Alok Gupta', ratio: 0.74 },
-  { rollNo: '4', admissionNo: '2022/04', studentName: 'Ishika Verma', parentName: 'Manoj Verma', ratio: 0.82 },
-  { rollNo: '5', admissionNo: '2022/05', studentName: 'Kabir Shukla', parentName: 'Prakash Shukla', ratio: 0.56 },
-  { rollNo: '6', admissionNo: '2022/06', studentName: 'Meera Dubey', parentName: 'Rajesh Dubey', ratio: 0.85 },
-  { rollNo: '7', admissionNo: '2022/07', studentName: 'Pranav Chaturvedi', parentName: 'Vivek Chaturvedi', ratio: 0.79 },
-  { rollNo: '8', admissionNo: '2022/08', studentName: 'Rhea Dwivedi', parentName: 'Sanjay Dwivedi', ratio: 0.92 },
-  { rollNo: '9', admissionNo: '2022/09', studentName: 'Shaurya Bajpai', parentName: 'Anil Bajpai', ratio: 0.67 },
-  { rollNo: '10', admissionNo: '2022/10', studentName: 'Tanvi Saxena', parentName: 'Deepak Saxena', ratio: 0.84 },
-  { rollNo: '11', admissionNo: '2022/11', studentName: 'Utkarsh Pandey', parentName: 'Nitin Pandey', ratio: 0.54 },
-  { rollNo: '12', admissionNo: '2022/12', studentName: 'Vanya Srivastava', parentName: 'Pankaj Srivastava', ratio: 0.89 },
-  { rollNo: '13', admissionNo: '2022/13', studentName: 'Yashvardhan Singh', parentName: 'Vikram Singh', ratio: 0.76 },
-  { rollNo: '14', admissionNo: '2022/72', studentName: 'Satyarth Singh', parentName: 'Ram Gopal; Vinita Devi', ratio: 0.82 },
+  admissionNo: string
+  // [English, Hindi, Mathematics, Science, S.St, Computer, G.K., Sanskrit]
+  halfYearly: [number | null, number | null, number | null, number | null, number | null, number | null, number | null, number | null]
+  artGrade: SchoolGrade | null
+  ut2: [number | null, number | null, number | null, number | null, number | null, number | null, number | null, number | null]
+}
+
+// Exact 23 Class-8 students transcribed from Delhi World Public School, Banda sheets (no fabricated/mock data).
+const CLASS8_STUDENTS: RealStudentRow[] = [
+  {
+    rollNo: '1',
+    studentName: 'Akriti Singh',
+    parentName: 'Mr. Dharmveer; Mrs. Anuradha',
+    admissionNo: '2024/290',
+    halfYearly: [55, 61, 17, null, 38, 26, 13, 31],
+    artGrade: 'B',
+    ut2: [16, 16, 7, 11, 12, 17, 8, 15],
+  },
+  {
+    rollNo: '2',
+    studentName: 'Akshat Kasaundhan',
+    parentName: 'Mr. Rahul Gupta; Mrs. Kirti Gupta',
+    admissionNo: '2022/91',
+    halfYearly: [72, 70, 50, 65, 66, 32, 33, 60],
+    artGrade: 'B',
+    ut2: [19, 19, 14, 15, 20, 18, 19, 19],
+  },
+  {
+    rollNo: '3',
+    studentName: 'Aniket Singh',
+    parentName: 'Mr. Shiv Vijay Singh; Mrs. Archana Singh',
+    admissionNo: '2024/262',
+    halfYearly: [40, 65, 28, 32, 36, 22, 23, 54],
+    artGrade: 'B',
+    ut2: [12, 16, 7, 13, 16, 18, 11, 18],
+  },
+  {
+    rollNo: '4',
+    studentName: 'Aman Gupta',
+    parentName: 'Mr. Dinesh Gupta; Mrs. Tilka Gupta',
+    admissionNo: '2022/63',
+    halfYearly: [72, 79, 48, 73, 74, 40, 23, 76],
+    artGrade: 'A',
+    ut2: [17, 20, 16, 17, 18, 20, 14, 19],
+  },
+  {
+    rollNo: '5',
+    studentName: 'Ayansh Mishra',
+    parentName: 'Mr. Jitendra K. Mishra; Mrs. Pinki Mishra',
+    admissionNo: '2022/105',
+    halfYearly: [65, 58, 27, 51, 45, 31, 20, 47],
+    artGrade: 'B',
+    ut2: [17, 14, 9, 16, 16, 19, 8, 18],
+  },
+  {
+    rollNo: '6',
+    studentName: 'Deepak Singh',
+    parentName: 'Mr. Vikram Singh; Mrs. Lata Singh',
+    admissionNo: '2024/246',
+    halfYearly: [68, 75, 43, 52, 57, 24, 42, 56],
+    artGrade: 'A',
+    ut2: [16, 20, 12, 11, 18, 19, 17, 20],
+  },
+  {
+    rollNo: '7',
+    studentName: 'Kirti Chaudhari',
+    parentName: 'Mr. Abhilash Kumar; Mrs. Saroj Kumari',
+    admissionNo: '2021/40',
+    halfYearly: [73, 78, 56, 70, 69, 38, 28, 75],
+    artGrade: 'A',
+    ut2: [19, 16, 11, 20, 17, 20, 12, 17],
+  },
+  {
+    rollNo: '8',
+    studentName: 'Mahi Yadav',
+    parentName: 'Mr. Chandilal Yadav; Mrs. Sumanlata',
+    admissionNo: '2023/142',
+    halfYearly: [60, 65, 27, 45, 50, 30, 14, null],
+    artGrade: 'A',
+    ut2: [17, 19, 16, 13, 15, 19, 15, 17],
+  },
+  {
+    rollNo: '9',
+    studentName: 'Pari Dixit',
+    parentName: 'Mr. Rohit Dixit; Mrs. Mohani Dixit',
+    admissionNo: '2024/298',
+    halfYearly: [63, 70, 27, 44, 48, 29, 5, 46],
+    artGrade: 'B',
+    ut2: [17, 19, 12, 9, 18, 17, 7, 16],
+  },
+  {
+    rollNo: '10',
+    studentName: 'Pranav',
+    parentName: 'Mr. Jag Prasad Yadav; Mrs. Mamta Yadaw',
+    admissionNo: '2023/134',
+    halfYearly: [66, 80, 53, 57, 75, 44, 50, 79],
+    artGrade: 'B',
+    ut2: [16, 20, 14, 18, 19, 20, 16, 19],
+  },
+  {
+    rollNo: '11',
+    studentName: 'Preetam Singh',
+    parentName: 'Mr. Raj Kumar Singh; Mrs. Rama Singh',
+    admissionNo: '2023/173',
+    halfYearly: [33, 59, 13, 27, 41, 19, 20, 38],
+    artGrade: 'B',
+    ut2: [17, 19, 7, 9, 11, 15, 7, 16],
+  },
+  {
+    rollNo: '12',
+    studentName: 'Pinki Singh',
+    parentName: 'Mr. Karan Singh; Mrs. Hema Singh',
+    admissionNo: '2024/313',
+    halfYearly: [47, 57, 29, 35, 30, 19, 8, 44],
+    artGrade: 'A',
+    ut2: [11, 16, 7, 14, 12, 18, 13, 17],
+  },
+  {
+    rollNo: '13',
+    studentName: 'Rishabh Mishra',
+    parentName: 'Mr. Dharmendra Mishra; Mrs. Babli Mishra',
+    admissionNo: '2022/122',
+    halfYearly: [35, 48, 11, 34, 22, 15, 25, 22],
+    artGrade: 'B',
+    ut2: [9, 13, 7, 7, 8, 17, 10, 11],
+  },
+  {
+    rollNo: '14',
+    studentName: 'Satyarth Singh',
+    parentName: 'Mr. Ram Gopal; Mrs. Vinita Devi',
+    admissionNo: '2022/72',
+    halfYearly: [78, 76, 40, 80, 76, 42, 44, 77],
+    artGrade: 'B',
+    ut2: [20, 20, 12, 20, 20, 20, 18, 18],
+  },
+  {
+    rollNo: '15',
+    studentName: 'Shagun Tomar',
+    parentName: 'Mr. Bhanu Pratap Tomar; Mrs. Kalpana Tomar',
+    admissionNo: '2025/381',
+    halfYearly: [68, 69, 29, 56, 53, 14, 27, 44],
+    artGrade: 'A',
+    ut2: [15, 14, 1, 15, 16, 19, 16, 18],
+  },
+  {
+    rollNo: '16',
+    studentName: 'Utkarsh Mishra',
+    parentName: 'Mr. Vijay Mishra; Mrs. Aradhana Mishra',
+    admissionNo: '2022/126',
+    halfYearly: [62, 71, 35, 53, 44, 29, 35, 61],
+    artGrade: 'B',
+    ut2: [19, 16, 10, 15, 18, 19, 11, 19],
+  },
+  {
+    rollNo: '17',
+    studentName: 'Yuvraj Gupta',
+    parentName: 'Mr. Ritesh Gupta; Mrs. Annu Gupta',
+    admissionNo: '2024/242',
+    halfYearly: [67, 70, 27, 64, 72, 34, 44, 66],
+    artGrade: 'B',
+    ut2: [18, 20, 10, 20, 19, 19, null, 18],
+  },
+  {
+    rollNo: '18',
+    studentName: 'Jay Karan',
+    parentName: 'Mr. Vinay Prakash; Mrs. Poonam Devi',
+    admissionNo: '2024/330',
+    halfYearly: [null, 49, 15, 40, 27, null, 8, null],
+    artGrade: 'C',
+    ut2: [15, 14, 7, 10, 13, 15, 13, null],
+  },
+  {
+    rollNo: '19',
+    studentName: 'Mohd. Ibraheem',
+    parentName: 'Mr. Sayyad Jamal; Mrs. Farzana',
+    admissionNo: '2025/347',
+    halfYearly: [44, 73, 11, 44, 27, 12, 34, 21],
+    artGrade: 'B',
+    ut2: [10, 1, 10, 12, 14, 16, 7, 10],
+  },
+  {
+    rollNo: '20',
+    studentName: 'Vinayak Gupta',
+    parentName: 'Mr. Dev K. Gupta; Mrs. Arti Gupta',
+    admissionNo: '2026/426',
+    halfYearly: [72, 73, 46, 63, 61, 42, 45, 74],
+    artGrade: 'B',
+    ut2: [17, 19, 15, 13, 17, 19, 16, 17],
+  },
+  {
+    rollNo: '21',
+    studentName: 'Nitin Yadav',
+    parentName: 'Mr. Rajkumar Yadav; Mrs. Rajkumari Yadav',
+    admissionNo: '2026/458',
+    halfYearly: [39, 74, 20, 25, 36, 18, 15, 45],
+    artGrade: 'A',
+    ut2: [9, 16, 11, 8, 9, 19, 10, 12],
+  },
+  {
+    rollNo: '22',
+    studentName: 'Ujjwal Saini',
+    parentName: 'Mr. Shyam Bhawan Saini; Mrs. Nirmala Saini',
+    admissionNo: '2026/461',
+    halfYearly: [27, 56, 12, 21, 17, 14, 2, 35],
+    artGrade: 'B',
+    ut2: [11, 15, 7, 12, 8, 14, 9, null],
+  },
+  {
+    rollNo: '23',
+    studentName: 'Ansh Prasad',
+    parentName: 'Mr. Madhusudan Prasad; Mrs. Sumitra Prasad',
+    admissionNo: '2026/478',
+    halfYearly: [34, 57, 11, 36, 27, 18, 17, 30],
+    artGrade: 'B',
+    ut2: [11, 9, 7, 8, 11, 14, 9, 14],
+  },
+]
+
+const SUBJECT_ORDER: SubjectCode[] = [
+  'english',
+  'hindi',
+  'mathematics',
+  'science',
+  'social_studies',
+  'computer',
+  'gk',
+  'sanskrit',
 ]
 
 export function createDemoPortfolios(): StudentPortfolio[] {
-  return SAMPLE_CLASS8_STUDENTS.map((s, index) => {
-    const isIncomplete = index >= 11
-
+  return CLASS8_STUDENTS.map((s) => {
     const academicMarks = OFFICIAL_EXAMS.flatMap((exam) =>
-      OFFICIAL_SUBJECTS.map((subject, sIdx) => {
-        if (exam.code === 'annual' || exam.code === 'ut1') {
-          return {
-            subjectCode: subject.code,
-            examCode: exam.code,
-            marksObtained: null,
-            status: 'present' as const,
-          }
+      OFFICIAL_SUBJECTS.map((subject) => {
+        const sIdx = SUBJECT_ORDER.indexOf(subject.code)
+        let marksObtained: number | null = null
+        if (exam.code === 'half_yearly') {
+          marksObtained = s.halfYearly[sIdx] ?? null
+        } else if (exam.code === 'ut2') {
+          marksObtained = s.ut2[sIdx] ?? null
         }
-        if (s.rollNo === '14' && exam.code === 'half_yearly') {
-          const preset: Record<string, number> = {
-            english: 78,
-            hindi: 76,
-            mathematics: 40,
-            science: 80,
-            social_studies: 76,
-            computer: 42,
-            gk: 44,
-            sanskrit: 77,
-          }
-          return {
-            subjectCode: subject.code,
-            examCode: exam.code,
-            marksObtained: preset[subject.code] ?? 65,
-            status: 'present' as const,
-            updatedAt: '2026-12-05T10:00:00.000Z',
-          }
-        }
-        if (s.rollNo === '14' && exam.code === 'ut2') {
-          const preset: Record<string, number> = {
-            english: 20,
-            hindi: 20,
-            mathematics: 12,
-            science: 20,
-            social_studies: 20,
-            computer: 20,
-            gk: 18,
-            sanskrit: 18,
-          }
-          return {
-            subjectCode: subject.code,
-            examCode: exam.code,
-            marksObtained: preset[subject.code] ?? 16,
-            status: 'present' as const,
-            updatedAt: '2026-12-08T10:00:00.000Z',
-          }
-        }
-        const max = exam.defaultMaxMarks
-        const offset = ((sIdx % 3) - 1) * 0.04
         return {
           subjectCode: subject.code,
           examCode: exam.code,
-          marksObtained: Math.round(max * Math.max(0.3, Math.min(0.96, s.ratio + offset))),
+          marksObtained,
           status: 'present' as const,
-          updatedAt: '2026-12-05T10:00:00.000Z',
         }
       })
     )
@@ -198,39 +366,9 @@ export function createDemoPortfolios(): StudentPortfolio[] {
       OFFICIAL_GRADED_SUBJECTS.map((subject) => ({
         subjectCode: subject.code,
         examCode: exam.code,
-        gradeObtained: exam.code === 'half_yearly' ? ('B' as const) : null,
+        gradeObtained: exam.code === 'half_yearly' ? s.artGrade : null,
       }))
     )
-
-    const monthlyProgress = OFFICIAL_MONTHS.map((month, mIdx) => ({
-      monthCode: month.code,
-      academicProgress:
-        !isIncomplete && mIdx <= 7
-          ? 'Consistent classroom engagement and steady concept retention.'
-          : '',
-      remarks:
-        !isIncomplete && mIdx <= 7
-          ? s.ratio < 0.6
-            ? 'Needs additional practice in Mathematics.'
-            : 'Keep up the steady effort.'
-          : '',
-    }))
-
-    const skills = OFFICIAL_SKILLS.map((skill, sIdx) => ({
-      skillCode: skill.code,
-      rating: (isIncomplete && sIdx >= 3
-        ? null
-        : s.ratio >= 0.85
-          ? SKILL_CATEGORIES[0]
-          : s.ratio < 0.6 && skill.code === 'mathematical_skills'
-            ? SKILL_CATEGORIES[2]
-            : SKILL_CATEGORIES[1]) as SkillRating | null,
-    }))
-
-    const behaviour = OFFICIAL_BEHAVIOUR_PARAMETERS.map((param, bIdx) => ({
-      parameterCode: param.code,
-      rating: isIncomplete && bIdx >= 4 ? null : Math.min(10, Math.max(5, Math.round(s.ratio * 10))),
-    }))
 
     return {
       id: `portfolio-class8-${s.rollNo}`,
@@ -245,52 +383,40 @@ export function createDemoPortfolios(): StudentPortfolio[] {
       className: '8',
       sectionName: '',
       rollNo: s.rollNo,
-      dateOfBirth: index === 13 ? '' : `2013-0${(index % 9) + 1}-14`,
+      dateOfBirth: '',
       classTeacherName: 'Sulochana Tripathi',
       academicMarks,
       academicGrades,
-      monthlyProgress,
-      skills,
-      behaviour,
-      strengths: isIncomplete
-        ? ['', '', '']
-        : [
-            'Demonstrates strong reading comprehension and analytical thinking.',
-            'Participates actively in classroom discussions.',
-            'Maintains neat and organized written work.',
-          ],
-      improvementAreas: isIncomplete
-        ? ['', '', '']
-        : [
-            'Needs regular practice in problem-solving speed in Mathematics.',
-            'Can double-check answers before submission.',
-            'Encourage deeper participation in group activities.',
-          ],
-      teacherMonthlyRemarks: isIncomplete
-        ? []
-        : [
-            {
-              monthCode: 'november' as const,
-              remark: 'Steady improvement observed across core subjects.',
-              updatedAt: '2026-11-28T10:00:00.000Z',
-            },
-          ],
+      monthlyProgress: OFFICIAL_MONTHS.map((m) => ({
+        monthCode: m.code,
+        academicProgress: '',
+        remarks: '',
+      })),
+      skills: OFFICIAL_SKILLS.map((sk) => ({
+        skillCode: sk.code,
+        rating: null,
+      })),
+      behaviour: OFFICIAL_BEHAVIOUR_PARAMETERS.map((b) => ({
+        parameterCode: b.code,
+        rating: null,
+      })),
+      strengths: ['', '', ''],
+      improvementAreas: ['', '', ''],
+      teacherMonthlyRemarks: [],
       parentFeedback: {
-        feedbackText: isIncomplete
-          ? ''
-          : 'We appreciate the regular guidance and see steady improvement at home.',
+        feedbackText: '',
         sourceType: 'teacher_transcribed',
         recordedByName: 'Sulochana Tripathi',
-        recordedAt: isIncomplete ? null : '2026-11-20T10:00:00.000Z',
+        recordedAt: null,
         history: [],
       },
       overallProgress: {
-        beginningOfSession: isIncomplete ? '' : 'Started Class 8 with good foundational readiness.',
-        midSessionProgress: isIncomplete ? '' : 'Showed steady progress in Half Yearly assessments.',
+        beginningOfSession: '',
+        midSessionProgress: '',
         endOfSessionProgress: '',
       },
-      createdAt: '2026-04-05T09:00:00.000Z',
-      updatedAt: '2026-12-08T10:00:00.000Z',
+      createdAt: '2026-08-10T09:00:00.000Z',
+      updatedAt: '2026-11-03T10:00:00.000Z',
       version: 1,
     }
   })
