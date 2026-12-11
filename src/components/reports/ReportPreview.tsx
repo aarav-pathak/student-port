@@ -227,12 +227,23 @@ export function ReportPreview({
             </li>
           </ul>
 
-          <div className="mt-6 grid grid-cols-2 items-end gap-8 text-[13px] font-semibold">
-            <div>
-              <img src={teacherSignature} alt="Sulochana Tripathi signature" className="mb-1 h-12 w-24 object-contain object-left" />
-              <div>Teacher’s Signature:</div>
+          <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 sm:items-end text-[13px] font-semibold">
+            <div className="flex items-end gap-2">
+              <span>Teacher’s Signature:</span>
+              <span className="inline-flex h-10 w-36 items-end justify-center border-b border-slate-800 pb-0.5">
+                {!model.isBlankTemplate && (
+                  <img
+                    src={teacherSignature}
+                    alt="Sulochana Tripathi signature"
+                    className="h-9 w-auto object-contain"
+                  />
+                )}
+              </span>
             </div>
-            <div className="pb-1">Parent’s Signature: ______________________</div>
+            <div className="flex items-end gap-2 sm:justify-end">
+              <span>Parent’s Signature:</span>
+              <span className="inline-block h-10 w-36 border-b border-slate-800" />
+            </div>
           </div>
         </div>
       </div>

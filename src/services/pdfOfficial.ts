@@ -447,17 +447,23 @@ export function renderOfficialPortfolioToDoc(
     y += wrapped.length * 4.8 + 1.8
   }
 
-  y = ensureSpace(pdf, y + 4, 30)
+  y = ensureSpace(pdf, y + 4, 28)
   pdf.setFont('helvetica', 'bold')
   pdf.setFontSize(10)
-  try {
-    pdf.addImage(teacherSignature, 'PNG', marginX + 2, y, 27, 15)
-    pdf.text('Teacher’s Signature:', marginX + 31, y + 10)
-  } catch {
-    pdf.text('Teacher’s Signature: ______________________', marginX + 2, y + 10)
+  pdf.text('Teacher’s Signature:', marginX + 2, y + 12)
+  pdf.setDrawColor(55, 65, 81)
+  pdf.setLineWidth(0.35)
+  pdf.line(marginX + 40, y + 12.5, marginX + 82, y + 12.5)
+  if (!model.isBlankTemplate) {
+    try {
+      pdf.addImage(teacherSignature, 'PNG', marginX + 44, y - 2, 28, 15.7)
+    } catch {
+      // Fallback to blank signature line if image fails to decode
+    }
   }
-  pdf.setFont('helvetica', 'normal')
-  pdf.text('Parent’s Signature: ______________________', pageWidth - marginX - 68, y + 10)
+  pdf.setFont('helvetica', 'bold')
+  pdf.text('Parent’s Signature:', pageWidth - marginX - 78, y + 12)
+  pdf.line(pageWidth - marginX - 42, y + 12.5, pageWidth - marginX, y + 12.5)
 }
 
 export function createIndividualPortfolioPdf(portfolio: StudentPortfolio): jsPDF {
