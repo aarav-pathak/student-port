@@ -1,4 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
+import { ArrowLeft } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { ClassAnalyticsChart } from '@/components/charts/ClassAnalyticsChart'
 import { DashboardLayout } from '@/components/layouts/DashboardLayout'
 import { MetricCard } from '@/components/students/MetricCard'
@@ -45,6 +47,13 @@ export function ClassAnalyticsPage() {
     <DashboardLayout>
       <div className="space-y-6">
         <div>
+          <Link
+            to="/teacher/dashboard"
+            className="mb-2 inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100"
+          >
+            <ArrowLeft size={14} strokeWidth={1.5} />
+            Back to Home
+          </Link>
           <h1 className="font-heading text-2xl font-semibold text-slate-900 dark:text-slate-100">
             Class-Wise Analytics
           </h1>

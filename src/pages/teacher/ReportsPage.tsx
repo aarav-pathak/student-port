@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Download, FileText, FolderArchive } from 'lucide-react'
+import { ArrowLeft, Download, FileText, FolderArchive } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { DashboardLayout } from '@/components/layouts/DashboardLayout'
 import { BulkDownloadDialog } from '@/components/shared/BulkDownloadDialog'
 import { GlassButton } from '@/components/ui/GlassButton'
@@ -68,6 +69,13 @@ export function ReportsPage() {
   return (
     <DashboardLayout>
       <div className="space-y-6">
+        <Link
+          to="/teacher/dashboard"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100"
+        >
+          <ArrowLeft size={14} strokeWidth={1.5} />
+          Back to Home
+        </Link>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="font-heading text-2xl font-semibold text-slate-900 dark:text-slate-100">

@@ -145,6 +145,16 @@ export function TeacherDashboardPage() {
               <FolderArchive size={14} strokeWidth={1.5} />
               Download All
             </GlassButton>
+            <Link to="/teacher/reports">
+              <GlassButton variant="secondary" size="sm">
+                Reports
+              </GlassButton>
+            </Link>
+            <Link to="/teacher/class-analytics">
+              <GlassButton variant="secondary" size="sm">
+                Graphs
+              </GlassButton>
+            </Link>
             {user?.role !== 'administrator' && (
               <Link to="/teacher/students/new">
                 <GlassButton variant="primary" size="sm">
@@ -377,6 +387,16 @@ export function TeacherDashboardPage() {
                   Logout
                 </GlassButton>
               </div>
+              {user?.role === 'superadministrator' && (
+                <div className="mt-3 flex flex-wrap gap-2 border-t border-slate-200/80 pt-3 dark:border-slate-800">
+                  <Link to="/teacher/academic-progress">
+                    <GlassButton size="sm" variant="ghost">Bulk Marks</GlassButton>
+                  </Link>
+                  <Link to="/admin/settings">
+                    <GlassButton size="sm" variant="ghost">Super Admin Settings</GlassButton>
+                  </Link>
+                </div>
+              )}
             </GlassCard>
           )}
 
