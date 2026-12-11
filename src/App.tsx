@@ -46,12 +46,7 @@ function RootRedirect() {
   const { user, loading } = useAuth()
   if (loading) return null
   if (!user) return <Navigate to="/login" replace />
-  return (
-    <Navigate
-      to={user.role === 'class_teacher' ? '/teacher/dashboard' : '/admin/dashboard'}
-      replace
-    />
-  )
+  return <Navigate to="/teacher/dashboard" replace />
 }
 
 export function App() {
@@ -70,7 +65,7 @@ export function App() {
               <Route
                 path="/teacher/dashboard"
                 element={
-                  <ProtectedRoute allowedRoles={['class_teacher', 'superadministrator']}>
+                  <ProtectedRoute allowedRoles={['class_teacher', 'administrator', 'superadministrator']}>
                     <TeacherDashboardPage />
                   </ProtectedRoute>
                 }
@@ -78,7 +73,7 @@ export function App() {
               <Route
                 path="/teacher/class"
                 element={
-                  <ProtectedRoute allowedRoles={['class_teacher', 'superadministrator']}>
+                  <ProtectedRoute allowedRoles={['class_teacher', 'administrator', 'superadministrator']}>
                     <MyClassPage />
                   </ProtectedRoute>
                 }

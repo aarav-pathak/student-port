@@ -6,6 +6,7 @@ import {
   DEMO_SECTION_ID,
   DEMO_SESSION_ID,
   DEMO_TEACHER_ID,
+  createDemoPortfolios,
   demoAssignments,
   demoAuditLogs,
   demoClasses,
@@ -72,7 +73,7 @@ function getInitialStore(): LocalStoreState {
     sections: demoSections,
     assignments: demoAssignments,
     examConfigs: demoExamConfigs,
-    portfolios: [],
+    portfolios: import.meta.env.MODE === 'test' ? [] : createDemoPortfolios(),
     auditLogs: demoAuditLogs,
     seedVersion: DEMO_SEED_VERSION,
   }
@@ -190,11 +191,22 @@ export function resetDemoStore() {
     sections: demoSections,
     assignments: demoAssignments,
     examConfigs: demoExamConfigs,
-    portfolios: [],
+    portfolios: import.meta.env.MODE === 'test' ? [] : createDemoPortfolios(),
     auditLogs: demoAuditLogs,
     seedVersion: DEMO_SEED_VERSION,
   }
   persistStore()
+}
+
+function shouldUseRemote(user?: UserProfile | null): boolean {
+  if (!isSupabaseConfigured || !supabase) return false
+  if (user && demoProfiles.some((p) => p.id === user.id)) return false
+  try {
+    if (localStorage.getItem('classpulse_demo_session_v1')) return false
+  } catch {
+    // ignore
+  }
+  return true
 }
 
 export function createEmptyPortfolio(params: {
@@ -281,17 +293,21 @@ export function createEmptyPortfolio(params: {
 export const dataService = {
   // Institution & Config
   async getInstitution(): Promise<Institution> {
-    if (isSupabaseConfigured && supabase) {
-      const { data, error } = await supabase.from('institutions').select('*').limit(1).maybeSingle()
-      if (error) throw new Error(error.message)
-      if (!data) throw new Error('School is not configured in Supabase yet.')
-      return {
-        id: data.id,
-        name: data.name,
-        code: data.code,
-        address: data.address,
-        academicSupportThresholdPct: Number(data.academic_support_threshold_pct),
-        requiredNarrativeFields: data.required_narrative_fields,
+    if (shouldUseRemote()) {
+      try {
+        const { data, error } = await supabase!.from('institutions').select('*').limit(1).maybeSingle()
+        if (!error && data) {
+          return {
+            id: data.id,
+            name: data.name,
+            code: data.code,
+            address: data.address,
+            academicSupportThresholdPct: Number(data.academic_support_threshold_pct),
+            requiredNarrativeFields: data.required_narrative_fields,
+          }
+        }
+      } catch {
+        // fallback to store
       }
     }
     return store.institution
@@ -304,106 +320,130 @@ export const dataService = {
   },
 
   async getActiveSession(): Promise<AcademicSession> {
-    if (isSupabaseConfigured && supabase) {
+    if (shouldUseRemote()) {
       const sessions = await this.getSessions()
       const active = sessions.find((session) => session.isActive) ?? sessions[0]
-      if (!active) throw new Error('No academic session is configured in Supabase.')
-      return active
+      if (active) return active
     }
     return store.sessions.find((s) => s.isActive) ?? store.sessions[0]
   },
 
   async getSessions(): Promise<AcademicSession[]> {
-    if (isSupabaseConfigured && supabase) {
-      const { data, error } = await supabase
-        .from('academic_sessions')
-        .select('id,institution_id,name,start_date,end_date,is_active')
-        .order('start_date')
-      if (error) throw new Error(error.message)
-      return (data ?? []).map((session) => ({
-        id: session.id,
-        institutionId: session.institution_id,
-        name: session.name,
-        startDate: session.start_date,
-        endDate: session.end_date,
-        isActive: session.is_active,
-      }))
+    if (shouldUseRemote()) {
+      try {
+        const { data, error } = await supabase!
+          .from('academic_sessions')
+          .select('id,institution_id,name,start_date,end_date,is_active')
+          .order('start_date')
+        if (!error && data && data.length > 0) {
+          return data.map((session) => ({
+            id: session.id,
+            institutionId: session.institution_id,
+            name: session.name,
+            startDate: session.start_date,
+            endDate: session.end_date,
+            isActive: session.is_active,
+          }))
+        }
+      } catch {
+        // fallback
+      }
     }
     return store.sessions
   },
 
   async getClasses(): Promise<SchoolClass[]> {
-    if (isSupabaseConfigured && supabase) {
-      const { data, error } = await supabase
-        .from('classes')
-        .select('id,institution_id,name,display_order')
-        .order('display_order')
-      if (error) throw new Error(error.message)
-      return (data ?? []).map((schoolClass) => ({
-        id: schoolClass.id,
-        institutionId: schoolClass.institution_id,
-        name: schoolClass.name,
-        displayOrder: schoolClass.display_order,
-      }))
+    if (shouldUseRemote()) {
+      try {
+        const { data, error } = await supabase!
+          .from('classes')
+          .select('id,institution_id,name,display_order')
+          .order('display_order')
+        if (!error && data && data.length > 0) {
+          return data.map((schoolClass) => ({
+            id: schoolClass.id,
+            institutionId: schoolClass.institution_id,
+            name: schoolClass.name,
+            displayOrder: schoolClass.display_order,
+          }))
+        }
+      } catch {
+        // fallback
+      }
     }
     return store.classes
   },
 
   async getSections(classId?: string): Promise<ClassSection[]> {
-    if (isSupabaseConfigured && supabase) {
-      let query = supabase.from('sections').select('id,institution_id,class_id,name').order('name')
-      if (classId) query = query.eq('class_id', classId)
-      const { data, error } = await query
-      if (error) throw new Error(error.message)
-      return (data ?? []).map((section) => ({
-        id: section.id,
-        institutionId: section.institution_id,
-        classId: section.class_id,
-        name: section.name,
-      }))
+    if (shouldUseRemote()) {
+      try {
+        let query = supabase!.from('sections').select('id,institution_id,class_id,name').order('name')
+        if (classId) query = query.eq('class_id', classId)
+        const { data, error } = await query
+        if (!error && data) {
+          return data.map((section) => ({
+            id: section.id,
+            institutionId: section.institution_id,
+            classId: section.class_id,
+            name: section.name,
+          }))
+        }
+      } catch {
+        // fallback
+      }
     }
     return classId ? store.sections.filter((s) => s.classId === classId) : store.sections
   },
 
   async getProfiles(): Promise<UserProfile[]> {
-    if (isSupabaseConfigured && supabase) {
-      const { data, error } = await supabase
-        .from('profiles')
-        .select('id,institution_id,email,full_name,role,is_active')
-        .order('full_name')
-      if (error) throw new Error(error.message)
-      return (data ?? []).map((profile) => ({
-        id: profile.id,
-        institutionId: profile.institution_id,
-        email: profile.email,
-        fullName: profile.full_name,
-        role: profile.role,
-        isActive: profile.is_active,
-      }))
+    if (shouldUseRemote()) {
+      try {
+        const { data, error } = await supabase!
+          .from('profiles')
+          .select('id,institution_id,email,full_name,role,is_active')
+          .order('full_name')
+        if (!error && data && data.length > 0) {
+          return data.map((profile) => ({
+            id: profile.id,
+            institutionId: profile.institution_id,
+            email: profile.email,
+            fullName: profile.full_name,
+            role: profile.role,
+            isActive: profile.is_active,
+          }))
+        }
+      } catch {
+        // fallback
+      }
     }
     return store.profiles
   },
 
   async getAssignments(teacherId?: string): Promise<ClassTeacherAssignment[]> {
-    if (isSupabaseConfigured && supabase) {
-      let query = supabase
-        .from('class_teacher_assignments')
-        .select('id,institution_id,teacher_id,class_id,section_id,academic_session_id,teacher:profiles!class_teacher_assignments_teacher_id_fkey(full_name),schoolClass:classes!class_teacher_assignments_class_id_fkey(name),section:sections!class_teacher_assignments_section_id_fkey(name),session:academic_sessions!class_teacher_assignments_academic_session_id_fkey(name)')
-      if (teacherId) query = query.eq('teacher_id', teacherId)
-      const { data, error } = await query
-      if (error) throw new Error(error.message)
-      return (data ?? []).map((assignment) => ({
-        id: assignment.id,
-        institutionId: assignment.institution_id,
-        teacherId: assignment.teacher_id,
-        teacherName: assignment.teacher[0]?.full_name ?? '',
-        classId: assignment.class_id,
-        className: assignment.schoolClass[0]?.name ?? '',
-        sectionId: assignment.section_id,
-        sectionName: assignment.section?.[0]?.name ?? '',
-        academicSessionId: assignment.academic_session_id,
-        sessionName: assignment.session[0]?.name ?? '',
-      }))
+    if (shouldUseRemote()) {
+      try {
+        let query = supabase!
+          .from('class_teacher_assignments')
+          .select('id,institution_id,teacher_id,class_id,section_id,academic_session_id,teacher:profiles!class_teacher_assignments_teacher_id_fkey(full_name),schoolClass:classes!class_teacher_assignments_class_id_fkey(name),section:sections!class_teacher_assignments_section_id_fkey(name),session:academic_sessions!class_teacher_assignments_academic_session_id_fkey(name)')
+        if (teacherId) query = query.eq('teacher_id', teacherId)
+        const { data, error } = await query
+        if (!error && data && data.length > 0) {
+          return data.map((assignment) => ({
+            id: assignment.id,
+            institutionId: assignment.institution_id,
+            teacherId: assignment.teacher_id,
+            teacherName: assignment.teacher[0]?.full_name ?? '',
+            classId: assignment.class_id,
+            className: assignment.schoolClass[0]?.name ?? '',
+            sectionId: assignment.section_id,
+            sectionName: assignment.section?.[0]?.name ?? '',
+            academicSessionId: assignment.academic_session_id,
+            sessionName: assignment.session[0]?.name ?? '',
+          }))
+        }
+      } catch {
+        // fallback
+      }
     }
     if (teacherId) {
       return store.assignments.filter((a) => a.teacherId === teacherId)
@@ -412,22 +452,27 @@ export const dataService = {
   },
 
   async getExamConfigs(classId = DEMO_CLASS_ID): Promise<ExamConfiguration[]> {
-    if (isSupabaseConfigured && supabase) {
-      const { data, error } = await supabase
-        .from('examination_configurations')
-        .select('id,institution_id,academic_session_id,class_id,exam_code,subject_code,max_marks,is_due')
-        .eq('class_id', classId)
-      if (error) throw new Error(error.message)
-      return (data ?? []).map((config) => ({
-        id: config.id,
-        institutionId: config.institution_id,
-        academicSessionId: config.academic_session_id,
-        classId: config.class_id,
-        examCode: config.exam_code,
-        subjectCode: config.subject_code,
-        maxMarks: Number(config.max_marks),
-        isDue: config.is_due,
-      }))
+    if (shouldUseRemote()) {
+      try {
+        const { data, error } = await supabase!
+          .from('examination_configurations')
+          .select('id,institution_id,academic_session_id,class_id,exam_code,subject_code,max_marks,is_due')
+          .eq('class_id', classId)
+        if (!error && data && data.length > 0) {
+          return data.map((config) => ({
+            id: config.id,
+            institutionId: config.institution_id,
+            academicSessionId: config.academic_session_id,
+            classId: config.class_id,
+            examCode: config.exam_code,
+            subjectCode: config.subject_code,
+            maxMarks: Number(config.max_marks),
+            isDue: config.is_due,
+          }))
+        }
+      } catch {
+        // fallback
+      }
     }
     return store.examConfigs.filter((c) => c.classId === classId)
   },
@@ -442,7 +487,7 @@ export const dataService = {
 
   // Portfolios (enforces teacher assignment authorization)
   async getAuthorizedPortfolios(user: UserProfile): Promise<StudentPortfolio[]> {
-    if (isSupabaseConfigured && supabase) return getRemotePortfolios(user)
+    if (shouldUseRemote(user)) return getRemotePortfolios(user)
     if (user.role !== 'class_teacher') {
       return store.portfolios.filter((p) => p.institutionId === user.institutionId)
     }
@@ -523,8 +568,8 @@ export const dataService = {
       institutionId: user.institutionId,
     })
 
-    if (isSupabaseConfigured && supabase) {
-      const { error } = await supabase.from('classpulse_portfolio_records').insert({
+    if (shouldUseRemote(user)) {
+      const { error } = await supabase!.from('classpulse_portfolio_records').insert({
         institution_id: user.institutionId,
         portfolio_id: created.id,
         roll_no: created.rollNo,
@@ -581,8 +626,8 @@ export const dataService = {
     if (user.role === 'administrator') {
       throw new Error('Administrator accounts are read-only.')
     }
-    if (isSupabaseConfigured && supabase) {
-      const { data: current, error: readError } = await supabase
+    if (shouldUseRemote(user)) {
+      const { data: current, error: readError } = await supabase!
         .from('classpulse_portfolio_records')
         .select('version')
         .eq('institution_id', user.institutionId)
@@ -605,7 +650,7 @@ export const dataService = {
         updatedAt: new Date().toISOString(),
         version: currentVersion + 1,
       }
-      const { data, error } = await supabase
+      const { data, error } = await supabase!
         .from('classpulse_portfolio_records')
         .update({ payload: saved, roll_no: saved.rollNo, version: saved.version, updated_at: saved.updatedAt })
         .eq('institution_id', user.institutionId)

@@ -5,6 +5,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Copy,
+  Download,
   FileCheck2,
   FileEdit,
 } from 'lucide-react'
@@ -20,6 +21,7 @@ import { LoadingSkeleton } from '@/components/ui/LoadingSkeleton'
 import { useAuth } from '@/context/AuthContext'
 import { formatClassLabel, getInitials } from '@/lib/utils'
 import { dataService } from '@/services/dataService'
+import { downloadIndividualPortfolioPdf } from '@/services/pdfOfficial'
 import {
   OFFICIAL_EXAMS,
   OFFICIAL_MONTHS,
@@ -126,12 +128,22 @@ export function StudentAnalyticsPage() {
             Overview
           </Link>
 
-          <Link to={`/teacher/students/${student.id}/portfolio`}>
-            <GlassButton variant="primary" size="md">
-              <FileEdit size={15} strokeWidth={1.5} />
-              {user?.role === 'administrator' ? 'View Report Board' : 'Open Report Board'}
+          <div className="flex flex-wrap items-center gap-2">
+            <GlassButton
+              variant="secondary"
+              size="md"
+              onClick={() => downloadIndividualPortfolioPdf(student, sessionName)}
+            >
+              <Download size={15} strokeWidth={1.5} />
+              Download PDF
             </GlassButton>
-          </Link>
+            <Link to={`/teacher/students/${student.id}/portfolio`}>
+              <GlassButton variant="primary" size="md">
+                <FileEdit size={15} strokeWidth={1.5} />
+                {user?.role === 'administrator' ? 'View Report Board' : 'Open Report Board'}
+              </GlassButton>
+            </Link>
+          </div>
         </div>
 
         {/* Clean Student Header Card */}

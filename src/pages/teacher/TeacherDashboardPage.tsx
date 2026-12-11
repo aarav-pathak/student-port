@@ -4,6 +4,7 @@ import {
   Check,
   CheckCircle2,
   ChevronRight,
+  Download,
   FileText,
   FolderArchive,
   LogOut,
@@ -33,7 +34,7 @@ import { ThemeToggle } from '@/components/ui/ThemeToggle'
 import { useAuth } from '@/context/AuthContext'
 import { cn, getInitials } from '@/lib/utils'
 import { dataService } from '@/services/dataService'
-import { downloadBlankPortfolioTemplate } from '@/services/pdfOfficial'
+import { downloadBlankPortfolioTemplate, downloadIndividualPortfolioPdf } from '@/services/pdfOfficial'
 import {
   calculateClassAnalytics,
   calculatePortfolioCompletion,
@@ -144,12 +145,14 @@ export function TeacherDashboardPage() {
               <FolderArchive size={14} strokeWidth={1.5} />
               Download All
             </GlassButton>
-            <Link to="/teacher/students/new">
-              <GlassButton variant="primary" size="sm">
-                <UserPlus size={14} strokeWidth={1.5} />
-                Add Student
-              </GlassButton>
-            </Link>
+            {user?.role !== 'administrator' && (
+              <Link to="/teacher/students/new">
+                <GlassButton variant="primary" size="sm">
+                  <UserPlus size={14} strokeWidth={1.5} />
+                  Add Student
+                </GlassButton>
+              </Link>
+            )}
           </div>
         </div>
 
@@ -323,6 +326,20 @@ export function TeacherDashboardPage() {
                           {comp.overallStatus}
                         </div>
                       </div>
+
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.preventDefault()
+                          e.stopPropagation()
+                          downloadIndividualPortfolioPdf(student, sessionName)
+                        }}
+                        aria-label={`Download PDF for ${student.studentName}`}
+                        title="Download Individual Report PDF"
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200/80 bg-white/80 text-slate-600 hover:bg-slate-100 hover:text-indigo-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 cursor-pointer"
+                      >
+                        <Download size={14} strokeWidth={1.5} />
+                      </button>
 
                       <ChevronRight size={16} strokeWidth={1.5} className="text-slate-400" />
                     </div>

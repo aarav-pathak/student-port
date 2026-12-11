@@ -341,6 +341,7 @@ export function renderOfficialPortfolioToDoc(
   y = (pdf.lastAutoTable?.finalY ?? y + 48) + 8
 
   // SECTION 6 — Student's Strengths
+  y = ensureSpace(pdf, y, 22)
   y = drawSectionHeading(pdf, 6, OFFICIAL_SECTIONS[5].title, y)
   pdf.setFont('helvetica', 'normal')
   pdf.setFontSize(9.5)
@@ -363,6 +364,7 @@ export function renderOfficialPortfolioToDoc(
   y += 4
 
   // SECTION 7 — Areas Requiring Improvement
+  y = ensureSpace(pdf, y, 22)
   y = drawSectionHeading(pdf, 7, OFFICIAL_SECTIONS[6].title, y)
   pdf.setFont('helvetica', 'normal')
   pdf.setFontSize(9.5)
@@ -385,6 +387,7 @@ export function renderOfficialPortfolioToDoc(
   y += 4
 
   // SECTION 8 — Teacher's Monthly Remarks
+  y = ensureSpace(pdf, y, 24)
   y = drawSectionHeading(pdf, 8, OFFICIAL_SECTIONS[7].title, y)
   pdf.setFont('helvetica', 'normal')
   pdf.setFontSize(9.5)
@@ -406,6 +409,7 @@ export function renderOfficialPortfolioToDoc(
   y += 4
 
   // SECTION 9 — Parent's Feedback
+  y = ensureSpace(pdf, y, 24)
   y = drawSectionHeading(pdf, 9, OFFICIAL_SECTIONS[8].title, y)
   pdf.setFont('helvetica', 'normal')
   pdf.setFontSize(9.5)
@@ -424,6 +428,7 @@ export function renderOfficialPortfolioToDoc(
   y += 4
 
   // SECTION 10 — Overall Progress & Achievement
+  y = ensureSpace(pdf, y, 28)
   y = drawSectionHeading(pdf, 10, OFFICIAL_SECTIONS[9].title, y)
   pdf.setFont('helvetica', 'normal')
   pdf.setFontSize(9.5)
@@ -445,8 +450,12 @@ export function renderOfficialPortfolioToDoc(
   y = ensureSpace(pdf, y + 4, 30)
   pdf.setFont('helvetica', 'bold')
   pdf.setFontSize(10)
-  pdf.addImage(teacherSignature, 'PNG', marginX + 2, y, 27, 15)
-  pdf.text('Teacher’s Signature:', marginX + 31, y + 10)
+  try {
+    pdf.addImage(teacherSignature, 'PNG', marginX + 2, y, 27, 15)
+    pdf.text('Teacher’s Signature:', marginX + 31, y + 10)
+  } catch {
+    pdf.text('Teacher’s Signature: ______________________', marginX + 2, y + 10)
+  }
   pdf.setFont('helvetica', 'normal')
   pdf.text('Parent’s Signature: ______________________', pageWidth - marginX - 68, y + 10)
 }

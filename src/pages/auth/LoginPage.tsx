@@ -1,13 +1,14 @@
 import { useState, type FormEvent } from 'react'
-import { Eye, EyeOff, Loader2, Lock, Mail } from 'lucide-react'
+import { Eye, EyeOff, Loader2, Lock, Mail, Shield, ShieldCheck } from 'lucide-react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { GlassButton } from '@/components/ui/GlassButton'
 import { GlassCard } from '@/components/ui/GlassCard'
 import { GradientBackground } from '@/components/ui/GradientBackground'
+import { ThemeToggle } from '@/components/ui/ThemeToggle'
 import { useAuth } from '@/context/AuthContext'
 
 export function LoginPage() {
-  const { user, signInWithPassword } = useAuth()
+  const { user, signInWithPassword, signInDemo } = useAuth()
   const navigate = useNavigate()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -17,12 +18,7 @@ export function LoginPage() {
   const [submitting, setSubmitting] = useState(false)
 
   if (user) {
-    return (
-      <Navigate
-        to={user.role === 'class_teacher' ? '/teacher/dashboard' : '/admin/dashboard'}
-        replace
-      />
-    )
+    return <Navigate to="/teacher/dashboard" replace />
   }
 
   const handleSubmit = async (e: FormEvent) => {
@@ -31,7 +27,7 @@ export function LoginPage() {
     setSubmitting(true)
     try {
       await signInWithPassword(email, password, rememberSession)
-      navigate('/')
+      navigate('/teacher/dashboard')
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to sign in.')
     } finally {
@@ -52,23 +48,21 @@ export function LoginPage() {
                 ClassPulse
               </div>
               <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                Class 8 · Sulochana Tripathi
+                Delhi World Public School, Banda · Class 8
               </div>
             </div>
           </div>
+          <ThemeToggle />
         </div>
 
-        <div className="mx-auto w-full max-w-md py-8">
+        <div className="mx-auto w-full max-w-md py-6">
           <GlassCard padding="lg">
-            <div className="mb-6">
+            <div className="mb-5">
               <h1 className="font-heading text-2xl font-semibold text-slate-900 dark:text-slate-100">
                 Sign in to ClassPulse
               </h1>
               <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
                 Student Portfolio &amp; Academic Progress Management System
-              </p>
-              <p className="mt-1 text-xs font-medium text-indigo-600 dark:text-indigo-400">
-                Every Student. Every Milestone.
               </p>
             </div>
 
@@ -162,6 +156,39 @@ export function LoginPage() {
               </GlassButton>
             </form>
 
+            {/* Two-part Role Access: Admin (view & reports) vs Super Admin (full edit & config) */}
+            <div className="mt-6 border-t border-slate-200/80 pt-5 dark:border-slate-700/80">
+              <div className="mb-2.5 text-xs font-medium text-slate-600 dark:text-slate-400">
+                Quick Access (Role-Based)
+              </div>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <GlassButton
+                  variant="secondary"
+                  size="md"
+                  onClick={() => {
+                    signInDemo('administrator')
+                    navigate('/teacher/dashboard')
+                  }}
+                >
+                  <Shield size={15} strokeWidth={1.5} />
+                  Admin (View &amp; Reports)
+                </GlassButton>
+                <GlassButton
+                  variant="primary"
+                  size="md"
+                  onClick={() => {
+                    signInDemo('superadministrator')
+                    navigate('/teacher/dashboard')
+                  }}
+                >
+                  <ShieldCheck size={15} strokeWidth={1.5} />
+                  Super Admin (Edit &amp; Config)
+                </GlassButton>
+              </div>
+              <p className="mt-2 text-[11px] text-slate-500 dark:text-slate-400">
+                Only Super Admin can edit portfolio fields, marks, and system configuration. Admin has read, analytics, and report download access.
+              </p>
+            </div>
           </GlassCard>
         </div>
 
