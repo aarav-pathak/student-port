@@ -6,7 +6,6 @@ import {
   DEMO_SECTION_ID,
   DEMO_SESSION_ID,
   DEMO_TEACHER_ID,
-  createDemoPortfolios,
   demoAssignments,
   demoAuditLogs,
   demoClasses,
@@ -35,7 +34,7 @@ import {
 } from '@/types/domain'
 
 const STORAGE_KEY = 'classpulse_local_store_v1'
-const DEMO_SEED_VERSION = 4
+const DEMO_SEED_VERSION = 5
 
 interface LocalStoreState {
   institution: Institution
@@ -73,7 +72,7 @@ function getInitialStore(): LocalStoreState {
     sections: demoSections,
     assignments: demoAssignments,
     examConfigs: demoExamConfigs,
-    portfolios: createDemoPortfolios(),
+    portfolios: [],
     auditLogs: demoAuditLogs,
     seedVersion: DEMO_SEED_VERSION,
   }
@@ -93,12 +92,13 @@ function getInitialStore(): LocalStoreState {
       assignments: saved.assignments.map((assignment) => assignment.teacherName === 'Sulochana Pathak'
         ? { ...assignment, teacherName: 'Sulochana Tripathi' }
         : assignment),
-      portfolios: saved.portfolios.map(normalizeStoredPortfolio),
+      portfolios: saved.portfolios
+        .filter((portfolio) => !/^portfolio-8-\d+$/.test(portfolio.id))
+        .map(normalizeStoredPortfolio),
     }
   }
 
   if (!legacyDemoCode && saved.institution.code !== demoInstitution.code) {
-    const sheetRecords = new Map(createDemoPortfolios().map((portfolio) => [portfolio.rollNo, portfolio]))
     return {
       ...saved,
       profiles: saved.profiles
@@ -116,22 +116,9 @@ function getInitialStore(): LocalStoreState {
         demoAssignments[0],
       ],
       examConfigs: saved.examConfigs.filter((config) => config.classId !== DEMO_CLASS_ID && config.classId !== legacyClassId),
-      portfolios: saved.portfolios.filter((portfolio) => portfolio.classId !== legacyClassId).map((portfolio) => {
-        const sheetRecord = /^portfolio-8-\d+$/.test(portfolio.id) ? sheetRecords.get(portfolio.rollNo) : null
-        if (!sheetRecord) return normalizeStoredPortfolio(portfolio)
-        return {
-          ...portfolio,
-          studentName: sheetRecord.studentName,
-          parentName: sheetRecord.parentName,
-          admissionNo: sheetRecord.admissionNo,
-          rollNo: sheetRecord.rollNo,
-          className: sheetRecord.className,
-          sectionName: sheetRecord.sectionName,
-          classTeacherName: sheetRecord.classTeacherName,
-          academicMarks: sheetRecord.academicMarks,
-          academicGrades: sheetRecord.academicGrades,
-        }
-      }),
+      portfolios: saved.portfolios
+        .filter((portfolio) => !/^portfolio-8-\d+$/.test(portfolio.id) && portfolio.classId !== legacyClassId)
+        .map(normalizeStoredPortfolio),
       seedVersion: DEMO_SEED_VERSION,
     }
   }
@@ -159,7 +146,7 @@ function getInitialStore(): LocalStoreState {
       assignment,
     ],
     sessions: [demoSessions[0], ...saved.sessions.filter((session) => session.id !== DEMO_SESSION_ID && session.id !== '22222222-2222-2222-2222-222222222223')],
-    portfolios: [...seededPortfolios, ...createDemoPortfolios()],
+    portfolios: seededPortfolios,
     examConfigs: [
       ...saved.examConfigs.filter((config) => config.classId !== DEMO_CLASS_ID && config.classId !== legacyClassId),
       ...demoExamConfigs,
@@ -190,32 +177,7 @@ async function getRemotePortfolios(user: UserProfile): Promise<StudentPortfolio[
     return (data ?? []).map((row) => row.payload as StudentPortfolio)
   }
 
-  let portfolios = await load()
-  if (portfolios.length === 0) {
-    const { data: institution, error: institutionError } = await client
-      .from('institutions')
-      .select('code')
-      .eq('id', user.institutionId)
-      .maybeSingle()
-    if (institutionError) throw new Error(institutionError.message)
-    if (institution?.code !== demoInstitution.code) return portfolios
-
-    const rows = createDemoPortfolios().map((portfolio) => {
-      const payload = { ...portfolio, institutionId: user.institutionId }
-      return {
-        institution_id: user.institutionId,
-        portfolio_id: portfolio.id,
-        roll_no: portfolio.rollNo,
-        payload,
-      }
-    })
-    const { error } = await client
-      .from('classpulse_portfolio_records')
-      .upsert(rows, { onConflict: 'institution_id,portfolio_id', ignoreDuplicates: true })
-    if (error) throw new Error(error.message)
-    portfolios = await load()
-  }
-
+  const portfolios = await load()
   return portfolios.sort((a, b) => a.rollNo.localeCompare(b.rollNo, undefined, { numeric: true }))
 }
 
@@ -228,7 +190,7 @@ export function resetDemoStore() {
     sections: demoSections,
     assignments: demoAssignments,
     examConfigs: demoExamConfigs,
-    portfolios: createDemoPortfolios(),
+    portfolios: [],
     auditLogs: demoAuditLogs,
     seedVersion: DEMO_SEED_VERSION,
   }
@@ -342,46 +304,106 @@ export const dataService = {
   },
 
   async getActiveSession(): Promise<AcademicSession> {
+    if (isSupabaseConfigured && supabase) {
+      const sessions = await this.getSessions()
+      const active = sessions.find((session) => session.isActive) ?? sessions[0]
+      if (!active) throw new Error('No academic session is configured in Supabase.')
+      return active
+    }
     return store.sessions.find((s) => s.isActive) ?? store.sessions[0]
   },
 
   async getSessions(): Promise<AcademicSession[]> {
+    if (isSupabaseConfigured && supabase) {
+      const { data, error } = await supabase
+        .from('academic_sessions')
+        .select('id,institution_id,name,start_date,end_date,is_active')
+        .order('start_date')
+      if (error) throw new Error(error.message)
+      return (data ?? []).map((session) => ({
+        id: session.id,
+        institutionId: session.institution_id,
+        name: session.name,
+        startDate: session.start_date,
+        endDate: session.end_date,
+        isActive: session.is_active,
+      }))
+    }
     return store.sessions
   },
 
   async getClasses(): Promise<SchoolClass[]> {
+    if (isSupabaseConfigured && supabase) {
+      const { data, error } = await supabase
+        .from('classes')
+        .select('id,institution_id,name,display_order')
+        .order('display_order')
+      if (error) throw new Error(error.message)
+      return (data ?? []).map((schoolClass) => ({
+        id: schoolClass.id,
+        institutionId: schoolClass.institution_id,
+        name: schoolClass.name,
+        displayOrder: schoolClass.display_order,
+      }))
+    }
     return store.classes
   },
 
   async getSections(classId?: string): Promise<ClassSection[]> {
+    if (isSupabaseConfigured && supabase) {
+      let query = supabase.from('sections').select('id,institution_id,class_id,name').order('name')
+      if (classId) query = query.eq('class_id', classId)
+      const { data, error } = await query
+      if (error) throw new Error(error.message)
+      return (data ?? []).map((section) => ({
+        id: section.id,
+        institutionId: section.institution_id,
+        classId: section.class_id,
+        name: section.name,
+      }))
+    }
     return classId ? store.sections.filter((s) => s.classId === classId) : store.sections
   },
 
   async getProfiles(): Promise<UserProfile[]> {
+    if (isSupabaseConfigured && supabase) {
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('id,institution_id,email,full_name,role,is_active')
+        .order('full_name')
+      if (error) throw new Error(error.message)
+      return (data ?? []).map((profile) => ({
+        id: profile.id,
+        institutionId: profile.institution_id,
+        email: profile.email,
+        fullName: profile.full_name,
+        role: profile.role,
+        isActive: profile.is_active,
+      }))
+    }
     return store.profiles
   },
 
   async getAssignments(teacherId?: string): Promise<ClassTeacherAssignment[]> {
-    if (isSupabaseConfigured && supabase && teacherId) {
-      const { data, error } = await supabase
-        .from('profiles')
-        .select('id,institution_id,full_name,is_active')
-        .eq('id', teacherId)
-        .maybeSingle()
+    if (isSupabaseConfigured && supabase) {
+      let query = supabase
+        .from('class_teacher_assignments')
+        .select('id,institution_id,teacher_id,class_id,section_id,academic_session_id,teacher:profiles!class_teacher_assignments_teacher_id_fkey(full_name),schoolClass:classes!class_teacher_assignments_class_id_fkey(name),section:sections!class_teacher_assignments_section_id_fkey(name),session:academic_sessions!class_teacher_assignments_academic_session_id_fkey(name)')
+      if (teacherId) query = query.eq('teacher_id', teacherId)
+      const { data, error } = await query
       if (error) throw new Error(error.message)
-      if (!data?.is_active) return []
-      return [{
-        id: `class8-${data.id}`,
-        institutionId: data.institution_id,
-        teacherId: data.id,
-        teacherName: data.full_name,
-        classId: DEMO_CLASS_ID,
-        className: '8',
-        sectionId: null,
-        sectionName: '',
-        academicSessionId: DEMO_SESSION_ID,
-        sessionName: '2026–27',
-      }]
+      return (data ?? []).map((assignment) => ({
+        id: assignment.id,
+        institutionId: assignment.institution_id,
+        teacherId: assignment.teacher_id,
+        teacherName: assignment.teacher[0]?.full_name ?? '',
+        classId: assignment.class_id,
+        className: assignment.schoolClass[0]?.name ?? '',
+        sectionId: assignment.section_id,
+        sectionName: assignment.section?.[0]?.name ?? '',
+        academicSessionId: assignment.academic_session_id,
+        sessionName: assignment.session[0]?.name ?? '',
+      }))
     }
     if (teacherId) {
       return store.assignments.filter((a) => a.teacherId === teacherId)
@@ -390,6 +412,23 @@ export const dataService = {
   },
 
   async getExamConfigs(classId = DEMO_CLASS_ID): Promise<ExamConfiguration[]> {
+    if (isSupabaseConfigured && supabase) {
+      const { data, error } = await supabase
+        .from('examination_configurations')
+        .select('id,institution_id,academic_session_id,class_id,exam_code,subject_code,max_marks,is_due')
+        .eq('class_id', classId)
+      if (error) throw new Error(error.message)
+      return (data ?? []).map((config) => ({
+        id: config.id,
+        institutionId: config.institution_id,
+        academicSessionId: config.academic_session_id,
+        classId: config.class_id,
+        examCode: config.exam_code,
+        subjectCode: config.subject_code,
+        maxMarks: Number(config.max_marks),
+        isDue: config.is_due,
+      }))
+    }
     return store.examConfigs.filter((c) => c.classId === classId)
   },
 

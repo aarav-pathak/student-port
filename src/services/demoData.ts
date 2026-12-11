@@ -1,20 +1,12 @@
 import {
-  OFFICIAL_BEHAVIOUR_PARAMETERS,
-  OFFICIAL_EXAMS,
-  OFFICIAL_GRADED_SUBJECTS,
-  OFFICIAL_MONTHS,
-  OFFICIAL_SKILLS,
-  OFFICIAL_SUBJECTS,
   type AcademicSession,
   type AuditLogEntry,
   type ClassTeacherAssignment,
   type ExamConfiguration,
   type Institution,
   type SchoolClass,
-  type StudentPortfolio,
   type UserProfile,
 } from '@/types/domain'
-import { CLASS8_SHEET_SEED } from '@/services/class8SheetSeed'
 
 export const DEMO_INSTITUTION_ID = '11111111-1111-1111-1111-111111111111'
 export const DEMO_SESSION_ID = '22222222-2222-2222-2222-222222222222'
@@ -81,67 +73,5 @@ export const demoAssignments: ClassTeacherAssignment[] = [
 ]
 
 export const demoExamConfigs: ExamConfiguration[] = []
-
-export function createDemoPortfolios(): StudentPortfolio[] {
-  return CLASS8_SHEET_SEED.map((student) => ({
-    id: `portfolio-8-${student.rollNo}`,
-    studentId: `student-8-${student.rollNo}`,
-    institutionId: DEMO_INSTITUTION_ID,
-    academicSessionId: DEMO_SESSION_ID,
-    classId: DEMO_CLASS_ID,
-    sectionId: null,
-    studentName: student.studentName,
-    parentName: `${student.fatherName}; ${student.motherName}`,
-    admissionNo: student.admissionNo,
-    className: '8',
-    sectionName: '',
-    rollNo: student.rollNo,
-    dateOfBirth: '',
-    classTeacherName: 'Sulochana Tripathi',
-    academicMarks: OFFICIAL_EXAMS.flatMap((exam) =>
-      OFFICIAL_SUBJECTS.flatMap((subject, index) => {
-        const marksObtained = exam.code === 'ut2'
-          ? student.unitTest2[index]
-          : exam.code === 'half_yearly'
-            ? student.halfYearly[index]
-            : null
-        return marksObtained === null ? [] : [{
-          subjectCode: subject.code,
-          examCode: exam.code,
-          marksObtained,
-          status: 'present' as const,
-        }]
-      })
-    ),
-    academicGrades: student.art
-      ? [{ subjectCode: OFFICIAL_GRADED_SUBJECTS[0].code, examCode: 'half_yearly', gradeObtained: student.art }]
-      : [],
-    monthlyProgress: OFFICIAL_MONTHS.map((month) => ({
-      monthCode: month.code,
-      academicProgress: '',
-      remarks: '',
-    })),
-    skills: OFFICIAL_SKILLS.map((skill) => ({ skillCode: skill.code, rating: null })),
-    behaviour: OFFICIAL_BEHAVIOUR_PARAMETERS.map((parameter) => ({ parameterCode: parameter.code, rating: null })),
-    strengths: ['', '', ''],
-    improvementAreas: ['', '', ''],
-    teacherMonthlyRemarks: [],
-    parentFeedback: {
-      feedbackText: '',
-      sourceType: 'teacher_transcribed',
-      recordedByName: 'Sulochana Tripathi',
-      recordedAt: null,
-      history: [],
-    },
-    overallProgress: {
-      beginningOfSession: '',
-      midSessionProgress: '',
-      endOfSessionProgress: '',
-    },
-    createdAt: '',
-    updatedAt: '',
-    version: 1,
-  }))
-}
 
 export const demoAuditLogs: AuditLogEntry[] = []

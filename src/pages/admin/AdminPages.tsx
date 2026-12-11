@@ -29,15 +29,6 @@ export function AdminDashboardPage() {
     queryKey: ['institution'],
     queryFn: () => dataService.getInstitution(),
   })
-  const { data: assignments = [] } = useQuery({
-    queryKey: ['assignments'],
-    queryFn: () => dataService.getAssignments(),
-  })
-  const { data: profiles = [] } = useQuery({
-    queryKey: ['profiles'],
-    queryFn: () => dataService.getProfiles(),
-  })
-
   if (isLoading || !institution) {
     return (
       <DashboardLayout>
@@ -47,7 +38,27 @@ export function AdminDashboardPage() {
   }
 
   const analytics = calculateClassAnalytics(portfolios, examConfigs, institution)
-  const teachers = profiles.filter((p) => p.role === 'class_teacher')
+  const teacherCount = new Set(portfolios.map((portfolio) => portfolio.classTeacherName.trim()).filter(Boolean)).size
+  const classGroups = new Map<string, {
+    className: string
+    sectionName: string
+    teacherName: string
+    portfolios: typeof portfolios
+  }>()
+  for (const portfolio of portfolios) {
+    const key = `${portfolio.className}:${portfolio.sectionName}`
+    const group = classGroups.get(key)
+    if (group) {
+      group.portfolios.push(portfolio)
+    } else {
+      classGroups.set(key, {
+        className: portfolio.className,
+        sectionName: portfolio.sectionName,
+        teacherName: portfolio.classTeacherName,
+        portfolios: [portfolio],
+      })
+    }
+  }
 
   return (
     <DashboardLayout>
@@ -63,7 +74,7 @@ export function AdminDashboardPage() {
 
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
           <MetricCard label="Total Students" value={analytics.totalStudents} />
-          <MetricCard label="Class Teachers" value={teachers.length} tone="indigo" />
+          <MetricCard label="Class Teachers" value={teacherCount} tone="indigo" />
           <MetricCard label="Completed Portfolios" value={analytics.completedCount} tone="emerald" />
           <MetricCard label="Completion Rate" value={`${analytics.classCompletionPct}%`} tone="cyan" />
         </div>
@@ -73,18 +84,15 @@ export function AdminDashboardPage() {
             Class-wise Portfolio Completion
           </h2>
           <div className="mt-3 divide-y divide-slate-200/70 dark:divide-slate-800">
-            {assignments.map((a) => {
-              const clsPortfolios = portfolios.filter(
-                (p) => p.classId === a.classId && p.sectionId === a.sectionId
-              )
-              const clsStats = calculateClassAnalytics(clsPortfolios, examConfigs, institution)
+            {Array.from(classGroups.values()).map((group) => {
+              const clsStats = calculateClassAnalytics(group.portfolios, examConfigs, institution)
               return (
-                <div key={a.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
+                <div key={`${group.className}:${group.sectionName}`} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
                   <div>
                     <div className="font-medium text-slate-900 dark:text-slate-100">
-                      Class {a.className}{a.sectionName ? ` · Section ${a.sectionName}` : ''}
+                      Class {group.className}{group.sectionName ? ` · Section ${group.sectionName}` : ''}
                     </div>
-                    <div className="text-xs text-slate-500">Class Teacher: {a.teacherName}</div>
+                    <div className="text-xs text-slate-500">Class Teacher: {group.teacherName}</div>
                   </div>
                   <div className="flex items-center gap-4 text-xs tabular-nums">
                     <span>{clsStats.totalStudents} students</span>

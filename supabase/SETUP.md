@@ -52,10 +52,15 @@ SET institution_id = EXCLUDED.institution_id,
     is_active = true;
 ```
 
-3. Ensure Supabase Auth allows `http://localhost:5173/**` and your deployed site's URL.
-4. Sign in as `superadmin@gmail.com` first. This first authorized load seeds the sheet-backed Class 8 roster.
-5. Sign in as `admin@gmail.com` to view records without editing them.
+3. In **Authentication → URL Configuration**, set **Site URL** to `https://dpws-student.vercel.app`.
+4. Add `https://dpws-student.vercel.app/**` and `http://localhost:5173/**` under **Redirect URLs**.
+5. Sign in as `superadmin@gmail.com` first. The production roster is imported from the supplied sheets into `classpulse_portfolio_records`.
+6. Sign in as `admin@gmail.com` to view records without editing them.
 
 Superadministrator and assigned class-teacher roles can edit. Administrator role can only read. Google sign-in is removed from the app; disable the Google provider in Supabase if it was enabled.
 
 The browser uses only `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`. Never put a database password or secret/service-role key in frontend variables.
+
+## Vercel deployment
+
+Connect the `student-port` GitHub repository to Vercel. Use the Vite preset, `npm run build`, and `dist` as the output directory. Add `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` to the Vercel Production environment, then redeploy. The root `vercel.json` rewrites app routes such as `/login` and `/admin/dashboard` to the SPA entry point.

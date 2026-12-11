@@ -7,16 +7,33 @@ import { SkillDevelopmentTable } from '@/components/portfolio/SkillDevelopmentTa
 import { AuthProvider } from '@/context/AuthContext'
 import { ThemeProvider } from '@/context/ThemeContext'
 import { LoginPage } from '@/pages/auth/LoginPage'
-import { createDemoPortfolios } from '@/services/demoData'
+import { DEMO_CLASS_ID, DEMO_INSTITUTION_ID, DEMO_SESSION_ID } from '@/services/demoData'
+import { createEmptyPortfolio } from '@/services/dataService'
 import {
   buildOfficialPortfolioModel,
   createBlankPortfolioPdf,
   createIndividualPortfolioPdf,
 } from '@/services/pdfOfficial'
 
+function testPortfolio() {
+  return createEmptyPortfolio({
+    studentName: 'Test Student',
+    parentName: 'Test Parent',
+    rollNo: '1',
+    dateOfBirth: '',
+    classId: DEMO_CLASS_ID,
+    className: '8',
+    sectionId: null,
+    sectionName: '',
+    classTeacherName: 'Test Teacher',
+    academicSessionId: DEMO_SESSION_ID,
+    institutionId: DEMO_INSTITUTION_ID,
+  })
+}
+
 describe('PDF Generation, Preview Model & UI Workflows', () => {
   it('generates individual and blank official PDFs matching the 10-section model', () => {
-    const sample = createDemoPortfolios()[0]
+    const sample = testPortfolio()
     const model = buildOfficialPortfolioModel(sample)
     expect(model.personalInfo).toHaveLength(7)
     expect(model.personalInfo.map((item) => item.label)).not.toContain('Section')
@@ -35,7 +52,7 @@ describe('PDF Generation, Preview Model & UI Workflows', () => {
   })
 
   it('renders official preview with exact 10 section headings', () => {
-    const sample = createDemoPortfolios()[0]
+    const sample = testPortfolio()
     render(
       <ReportPreview
         open={true}
@@ -68,7 +85,7 @@ describe('PDF Generation, Preview Model & UI Workflows', () => {
     expect(current.find((s) => s.skillCode === 'reading')?.rating).toBe('Excellent')
   })
 
-  it('renders login page with password visibility toggle and demo sign-in', () => {
+  it('renders email sign-in with password visibility toggle', () => {
     render(
       <ThemeProvider>
         <AuthProvider>
