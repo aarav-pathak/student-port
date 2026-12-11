@@ -97,6 +97,7 @@ describe('PDF Generation, Preview Model & UI Workflows', () => {
     )
 
     expect(screen.getByText('Sign in to ClassPulse')).toBeInTheDocument()
+    expect(screen.queryByText(/Quick Access/)).not.toBeInTheDocument()
     const toggleBtn = screen.getByRole('button', { name: 'Show password' })
     fireEvent.click(toggleBtn)
     expect(screen.getByRole('button', { name: 'Hide password' })).toBeInTheDocument()

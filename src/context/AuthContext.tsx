@@ -1,14 +1,13 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import { isSupabaseConfigured, supabase } from '@/lib/supabase'
 import { demoProfiles } from '@/services/demoData'
-import type { UserProfile, UserRole } from '@/types/domain'
+import type { UserProfile } from '@/types/domain'
 
 interface AuthContextValue {
   user: UserProfile | null
   loading: boolean
   isDemoUser: boolean
   signInWithPassword: (email: string, password: string, remember?: boolean) => Promise<void>
-  signInDemo: (role: Extract<UserRole, 'administrator' | 'superadministrator'>) => void
   sendPasswordReset: (email: string) => Promise<void>
   signOut: () => Promise<void>
 }
@@ -77,54 +76,51 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signInWithPassword = async (email: string, password: string) => {
     const trimmed = email.trim().toLowerCase()
 
+    // Exact local/offline credentials check first
+    const localPasswords: Record<string, string> = {
+      'admin@gmail.com': 'admin@123',
+      'superadmin@gmail.com': 'superadmin@123',
+    }
+    if (trimmed in localPasswords) {
+      if (password !== localPasswords[trimmed]) {
+        throw new Error('Invalid email or password.')
+      }
+      const matched = demoProfiles.find((p) => p.email.toLowerCase() === trimmed)
+      if (!matched) {
+        throw new Error('Invalid email or password.')
+      }
+      localStorage.setItem(DEMO_USER_KEY, JSON.stringify(matched))
+      setUser(matched)
+      return
+    }
+
     if (isSupabaseConfigured && supabase) {
       const { data, error } = await supabase.auth.signInWithPassword({ email, password })
-      if (!error && data.user) {
-        const { data: profile, error: profErr } = await supabase
-          .from('profiles')
-          .select('*')
-          .eq('id', data.user.id)
-          .maybeSingle()
-        if (profErr || !profile || !profile.is_active) {
-          await supabase.auth.signOut()
-          throw new Error('Your account is not provisioned or active. Contact your Super Admin.')
-        }
-        localStorage.removeItem(DEMO_USER_KEY)
-        setUser({
-          id: profile.id,
-          institutionId: profile.institution_id,
-          email: profile.email,
-          fullName: profile.full_name,
-          role: profile.role,
-          isActive: profile.is_active,
-        })
-        return
+      if (error || !data.user) {
+        throw new Error(error?.message ?? 'Invalid email or password.')
       }
-      // If Supabase auth failed, check if user entered one of the demo emails
-      const demoMatch = demoProfiles.find((p) => p.email.toLowerCase() === trimmed)
-      if (demoMatch && password.length >= 4) {
-        localStorage.setItem(DEMO_USER_KEY, JSON.stringify(demoMatch))
-        setUser(demoMatch)
-        return
+      const { data: profile, error: profErr } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('id', data.user.id)
+        .maybeSingle()
+      if (profErr || !profile || !profile.is_active) {
+        await supabase.auth.signOut()
+        throw new Error('Your account is not provisioned or active. Contact your Super Admin.')
       }
-      throw new Error(error?.message ?? 'Invalid email or password.')
+      localStorage.removeItem(DEMO_USER_KEY)
+      setUser({
+        id: profile.id,
+        institutionId: profile.institution_id,
+        email: profile.email,
+        fullName: profile.full_name,
+        role: profile.role,
+        isActive: profile.is_active,
+      })
+      return
     }
 
-    if (!password || password.length < 4) {
-      throw new Error('Invalid email or password.')
-    }
-    const matched = demoProfiles.find((p) => p.email.toLowerCase() === trimmed)
-    if (!matched) {
-      throw new Error('Account not found. Use a provisioned Admin or Super Admin email.')
-    }
-    localStorage.setItem(DEMO_USER_KEY, JSON.stringify(matched))
-    setUser(matched)
-  }
-
-  const signInDemo = (role: Extract<UserRole, 'administrator' | 'superadministrator'>) => {
-    const profile = demoProfiles.find((p) => p.role === role) ?? demoProfiles[0]
-    localStorage.setItem(DEMO_USER_KEY, JSON.stringify(profile))
-    setUser(profile)
+    throw new Error('Invalid email or password.')
   }
 
   const sendPasswordReset = async (email: string) => {
@@ -157,7 +153,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         loading,
         isDemoUser,
         signInWithPassword,
-        signInDemo,
         sendPasswordReset,
         signOut,
       }}

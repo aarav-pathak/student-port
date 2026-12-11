@@ -1,14 +1,13 @@
 import { useState, type FormEvent } from 'react'
-import { Eye, EyeOff, Loader2, Lock, Mail, Shield, ShieldCheck } from 'lucide-react'
+import { Eye, EyeOff, Loader2, Lock, Mail } from 'lucide-react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { GlassButton } from '@/components/ui/GlassButton'
 import { GlassCard } from '@/components/ui/GlassCard'
 import { GradientBackground } from '@/components/ui/GradientBackground'
-import { ThemeToggle } from '@/components/ui/ThemeToggle'
 import { useAuth } from '@/context/AuthContext'
 
 export function LoginPage() {
-  const { user, signInWithPassword, signInDemo } = useAuth()
+  const { user, signInWithPassword } = useAuth()
   const navigate = useNavigate()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -37,32 +36,18 @@ export function LoginPage() {
 
   return (
     <GradientBackground>
-      <div className="flex min-h-screen flex-col justify-between p-4 sm:p-6">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600 font-heading text-sm font-semibold text-white">
-              CP
-            </div>
-            <div>
-              <div className="font-heading text-sm font-semibold text-slate-900 dark:text-slate-100">
-                ClassPulse
-              </div>
-              <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                Delhi World Public School, Banda · Class 8
-              </div>
-            </div>
-          </div>
-          <ThemeToggle />
-        </div>
-
-        <div className="mx-auto w-full max-w-md py-6">
+      <div className="flex min-h-screen items-center justify-center p-4 sm:p-6">
+        <div className="w-full max-w-sm">
           <GlassCard padding="lg">
-            <div className="mb-5">
-              <h1 className="font-heading text-2xl font-semibold text-slate-900 dark:text-slate-100">
+            <div className="mb-6">
+              <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                Delhi World Public School, Banda
+              </div>
+              <h1 className="mt-1 font-heading text-2xl font-semibold text-slate-900 dark:text-slate-100">
                 Sign in to ClassPulse
               </h1>
               <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-                Student Portfolio &amp; Academic Progress Management System
+                Class 8 Student Portfolio System
               </p>
             </div>
 
@@ -78,21 +63,22 @@ export function LoginPage() {
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
                 <label className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                  Institution Email
+                  Email
                 </label>
                 <div className="relative">
                   <Mail
                     size={16}
                     strokeWidth={1.5}
-                    className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-slate-400"
+                    className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-slate-400"
                   />
                   <input
                     type="email"
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="School email"
-                    className="h-10 w-full rounded-xl border border-slate-200/90 bg-white/90 pr-3 pl-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                    placeholder="Enter email"
+                    style={{ paddingLeft: '2.5rem' }}
+                    className="h-11 w-full rounded-xl pr-3 text-sm focus:outline-none"
                   />
                 </div>
               </div>
@@ -105,7 +91,7 @@ export function LoginPage() {
                   <Lock
                     size={16}
                     strokeWidth={1.5}
-                    className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-slate-400"
+                    className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-slate-400"
                   />
                   <input
                     type={showPassword ? 'text' : 'password'}
@@ -113,13 +99,14 @@ export function LoginPage() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Enter password"
-                    className="h-10 w-full rounded-xl border border-slate-200/90 bg-white/90 pr-10 pl-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                    style={{ paddingLeft: '2.5rem', paddingRight: '2.5rem' }}
+                    className="h-11 w-full rounded-xl text-sm focus:outline-none"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword((s) => !s)}
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
-                    className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-md p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
+                    className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-md p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
                   >
                     {showPassword ? <EyeOff size={16} strokeWidth={1.5} /> : <Eye size={16} strokeWidth={1.5} />}
                   </button>
@@ -132,7 +119,7 @@ export function LoginPage() {
                     type="checkbox"
                     checked={rememberSession}
                     onChange={(e) => setRememberSession(e.target.checked)}
-                    className="h-4 w-4 rounded border-slate-300 text-indigo-600"
+                    className="h-4 w-4 rounded border-slate-300"
                   />
                   Remember session
                 </label>
@@ -155,46 +142,8 @@ export function LoginPage() {
                 Sign In
               </GlassButton>
             </form>
-
-            {/* Two-part Role Access: Admin (view & reports) vs Super Admin (full edit & config) */}
-            <div className="mt-6 border-t border-slate-200/80 pt-5 dark:border-slate-700/80">
-              <div className="mb-2.5 text-xs font-medium text-slate-600 dark:text-slate-400">
-                Quick Access (Role-Based)
-              </div>
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                <GlassButton
-                  variant="secondary"
-                  size="md"
-                  onClick={() => {
-                    signInDemo('administrator')
-                    navigate('/teacher/dashboard')
-                  }}
-                >
-                  <Shield size={15} strokeWidth={1.5} />
-                  Admin (View &amp; Reports)
-                </GlassButton>
-                <GlassButton
-                  variant="primary"
-                  size="md"
-                  onClick={() => {
-                    signInDemo('superadministrator')
-                    navigate('/teacher/dashboard')
-                  }}
-                >
-                  <ShieldCheck size={15} strokeWidth={1.5} />
-                  Super Admin (Edit &amp; Config)
-                </GlassButton>
-              </div>
-              <p className="mt-2 text-[11px] text-slate-500 dark:text-slate-400">
-                Only Super Admin can edit portfolio fields, marks, and system configuration. Admin has read, analytics, and report download access.
-              </p>
-            </div>
           </GlassCard>
         </div>
-
-        <footer className="text-center text-xs text-slate-500 dark:text-slate-400">
-          Authorized school personnel only · Student portfolios are private and class-scoped
-        </footer>
       </div>
     </GradientBackground>
   )
