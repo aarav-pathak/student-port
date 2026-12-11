@@ -1,12 +1,14 @@
 import { useState, type FormEvent } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Plus, Save } from 'lucide-react'
+import { LogOut, Plus, Save, Settings } from 'lucide-react'
+import { Link, useNavigate } from 'react-router-dom'
 import { DashboardLayout } from '@/components/layouts/DashboardLayout'
 import { MetricCard } from '@/components/students/MetricCard'
 import { StudentDirectory } from '@/components/students/StudentDirectory'
 import { GlassButton } from '@/components/ui/GlassButton'
 import { GlassCard } from '@/components/ui/GlassCard'
 import { LoadingSkeleton } from '@/components/ui/LoadingSkeleton'
+import { ThemeToggle } from '@/components/ui/ThemeToggle'
 import { useAuth } from '@/context/AuthContext'
 import { dataService } from '@/services/dataService'
 import { downloadCompleteClassSummaryReport } from '@/services/pdfReports'
@@ -14,7 +16,9 @@ import { OFFICIAL_EXAMS } from '@/types/domain'
 import { calculateClassAnalytics } from '@/utils/calculations'
 
 export function AdminDashboardPage() {
-  const { user } = useAuth()
+  const { user, signOut } = useAuth()
+  const navigate = useNavigate()
+  const [settingsOpen, setSettingsOpen] = useState(false)
 
   const { data: portfolios = [], isLoading } = useQuery({
     queryKey: ['portfolios', user?.id],
@@ -72,6 +76,15 @@ export function AdminDashboardPage() {
           </p>
         </div>
 
+        <div className="flex flex-wrap gap-2">
+          <Link to="/admin/students">
+            <GlassButton size="sm" variant="primary">All Students</GlassButton>
+          </Link>
+          <Link to="/admin/reports">
+            <GlassButton size="sm" variant="secondary">Reports</GlassButton>
+          </Link>
+        </div>
+
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
           <MetricCard label="Total Students" value={analytics.totalStudents} />
           <MetricCard label="Class Teachers" value={teacherCount} tone="indigo" />
@@ -105,6 +118,39 @@ export function AdminDashboardPage() {
             })}
           </div>
         </GlassCard>
+
+        <div className="relative flex justify-start pt-2">
+          {settingsOpen && (
+            <GlassCard padding="sm" className="absolute bottom-12 left-0 z-20 w-[min(20rem,calc(100vw-2rem))]">
+              <div className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                {user?.fullName}
+              </div>
+              <div className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{user?.email}</div>
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+                <ThemeToggle />
+                <GlassButton
+                  size="sm"
+                  variant="secondary"
+                  onClick={async () => {
+                    await signOut()
+                    navigate('/login')
+                  }}
+                >
+                  <LogOut size={14} strokeWidth={1.5} />
+                  Logout
+                </GlassButton>
+              </div>
+            </GlassCard>
+          )}
+          <GlassButton
+            size="sm"
+            variant="secondary"
+            onClick={() => setSettingsOpen((open) => !open)}
+          >
+            <Settings size={15} strokeWidth={1.5} />
+            Settings
+          </GlassButton>
+        </div>
       </div>
     </DashboardLayout>
   )

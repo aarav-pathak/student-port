@@ -179,7 +179,11 @@ export function StudentPortfolioPage() {
             Student Dashboard
           </Link>
 
-          <AutosaveIndicator status={saveStatus} errorMessage={saveError} />
+          {readOnly ? (
+            <span className="text-xs text-slate-500 dark:text-slate-400">View-only report</span>
+          ) : (
+            <AutosaveIndicator status={saveStatus} errorMessage={saveError} />
+          )}
         </div>
 
         {/* Clean Header (action buttons moved to bottom bar) */}
@@ -242,7 +246,7 @@ export function StudentPortfolioPage() {
               sectionNumber={1}
               title={OFFICIAL_SECTIONS[0].title}
               status={completion.sectionStatuses[1]}
-              onSaveSection={() => void persistDraft(draft)}
+              onSaveSection={!readOnly ? () => void persistDraft(draft) : undefined}
             >
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
@@ -365,7 +369,7 @@ export function StudentPortfolioPage() {
               sectionNumber={2}
               title={OFFICIAL_SECTIONS[1].title}
               status={completion.sectionStatuses[2]}
-              onSaveSection={() => void persistDraft(draft)}
+              onSaveSection={!readOnly ? () => void persistDraft(draft) : undefined}
             >
               <AcademicMarksTable
                 marks={draft.academicMarks}
@@ -385,7 +389,7 @@ export function StudentPortfolioPage() {
               sectionNumber={3}
               title={OFFICIAL_SECTIONS[2].title}
               status={completion.sectionStatuses[3]}
-              onSaveSection={() => void persistDraft(draft)}
+              onSaveSection={!readOnly ? () => void persistDraft(draft) : undefined}
             >
               <MonthlyProgressTable
                 entries={draft.monthlyProgress}
@@ -400,7 +404,7 @@ export function StudentPortfolioPage() {
               sectionNumber={4}
               title={OFFICIAL_SECTIONS[3].title}
               status={completion.sectionStatuses[4]}
-              onSaveSection={() => void persistDraft(draft)}
+              onSaveSection={!readOnly ? () => void persistDraft(draft) : undefined}
             >
               <SkillDevelopmentTable
                 skills={draft.skills}
@@ -413,7 +417,7 @@ export function StudentPortfolioPage() {
               sectionNumber={5}
               title={OFFICIAL_SECTIONS[4].title}
               status={completion.sectionStatuses[5]}
-              onSaveSection={() => void persistDraft(draft)}
+              onSaveSection={!readOnly ? () => void persistDraft(draft) : undefined}
             >
               <BehaviourDevelopmentTable
                 entries={draft.behaviour}
@@ -428,7 +432,7 @@ export function StudentPortfolioPage() {
               sectionNumber={6}
               title={OFFICIAL_SECTIONS[5].title}
               status={completion.sectionStatuses[6]}
-              onSaveSection={() => void persistDraft(draft)}
+              onSaveSection={!readOnly ? () => void persistDraft(draft) : undefined}
             >
               <StrengthsEditor
                 values={draft.strengths}
@@ -443,7 +447,7 @@ export function StudentPortfolioPage() {
               sectionNumber={7}
               title={OFFICIAL_SECTIONS[6].title}
               status={completion.sectionStatuses[7]}
-              onSaveSection={() => void persistDraft(draft)}
+              onSaveSection={!readOnly ? () => void persistDraft(draft) : undefined}
             >
               <ImprovementAreasEditor
                 values={draft.improvementAreas}
@@ -458,7 +462,7 @@ export function StudentPortfolioPage() {
               sectionNumber={8}
               title={OFFICIAL_SECTIONS[7].title}
               status={completion.sectionStatuses[8]}
-              onSaveSection={() => void persistDraft(draft)}
+              onSaveSection={!readOnly ? () => void persistDraft(draft) : undefined}
             >
               <MonthlyRemarksEditor
                 remarks={draft.teacherMonthlyRemarks}
@@ -473,7 +477,7 @@ export function StudentPortfolioPage() {
               sectionNumber={9}
               title={OFFICIAL_SECTIONS[8].title}
               status={completion.sectionStatuses[9]}
-              onSaveSection={() => void persistDraft(draft)}
+              onSaveSection={!readOnly ? () => void persistDraft(draft) : undefined}
             >
               <ParentFeedbackEditor
                 feedback={draft.parentFeedback}
@@ -489,7 +493,7 @@ export function StudentPortfolioPage() {
               sectionNumber={10}
               title={OFFICIAL_SECTIONS[9].title}
               status={completion.sectionStatuses[10]}
-              onSaveSection={() => void persistDraft(draft)}
+              onSaveSection={!readOnly ? () => void persistDraft(draft) : undefined}
             >
               <OverallProgressEditor
                 portfolio={draft}
