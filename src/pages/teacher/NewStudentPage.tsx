@@ -24,6 +24,7 @@ export function NewStudentPage() {
 
   const [studentName, setStudentName] = useState('')
   const [parentName, setParentName] = useState('')
+  const [admissionNo, setAdmissionNo] = useState('')
   const [rollNo, setRollNo] = useState('')
   const [dateOfBirth, setDateOfBirth] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -42,6 +43,7 @@ export function NewStudentPage() {
     const parsed = studentPersonalInfoSchema.safeParse({
       studentName,
       parentName,
+      admissionNo,
       sectionId: primary?.sectionId ?? '',
       rollNo,
       dateOfBirth,
@@ -58,6 +60,7 @@ export function NewStudentPage() {
         {
           studentName: parsed.data.studentName,
           parentName: parsed.data.parentName,
+          admissionNo: parsed.data.admissionNo,
           rollNo: parsed.data.rollNo,
           dateOfBirth: parsed.data.dateOfBirth,
           classId: primary?.classId,
@@ -96,6 +99,7 @@ export function NewStudentPage() {
       parentName: string
       rollNo: string
       dateOfBirth: string
+      admissionNo: string
     }> = []
     const preSkipped: Array<{ rollNo: string; reason: string }> = []
 
@@ -106,6 +110,7 @@ export function NewStudentPage() {
         parentName: cols[1] ?? '',
         rollNo: cols[2] ?? '',
         dateOfBirth: cols[3] ?? '',
+        admissionNo: cols[4] ?? '',
       }
       const check = csvStudentRowSchema.safeParse(candidate)
       if (!check.success) {
@@ -185,6 +190,19 @@ export function NewStudentPage() {
                 value={parentName}
                 onChange={(e) => setParentName(e.target.value)}
                 placeholder="Parent or guardian name"
+                className="h-10 w-full rounded-xl border border-slate-200/90 bg-white/90 px-3 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                Admission No.
+              </label>
+              <input
+                type="text"
+                value={admissionNo}
+                onChange={(e) => setAdmissionNo(e.target.value)}
+                placeholder="e.g., 2026/480"
                 className="h-10 w-full rounded-xl border border-slate-200/90 bg-white/90 px-3 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
               />
             </div>

@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { LogOut, Plus, Save, Settings } from 'lucide-react'
+import { LogOut, Pencil, Plus, Save, Settings, X } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import { DashboardLayout } from '@/components/layouts/DashboardLayout'
 import { MetricCard } from '@/components/students/MetricCard'
@@ -12,7 +12,7 @@ import { ThemeToggle } from '@/components/ui/ThemeToggle'
 import { useAuth } from '@/context/AuthContext'
 import { dataService } from '@/services/dataService'
 import { downloadCompleteClassSummaryReport } from '@/services/pdfReports'
-import { OFFICIAL_EXAMS } from '@/types/domain'
+import { OFFICIAL_EXAMS, type UserProfile, type UserRole } from '@/types/domain'
 import { calculateClassAnalytics } from '@/utils/calculations'
 
 export function AdminDashboardPage() {
@@ -157,6 +157,7 @@ export function AdminDashboardPage() {
 }
 
 export function AdminTeachersPage() {
+  const { user, refreshUser } = useAuth()
   const queryClient = useQueryClient()
   const { data: profiles = [] } = useQuery({
     queryKey: ['profiles'],
@@ -164,27 +165,95 @@ export function AdminTeachersPage() {
   })
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
+  const [role, setRole] = useState<UserRole>('class_teacher')
+  const [formError, setFormError] = useState<string | null>(null)
+
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [editName, setEditName] = useState('')
+  const [editEmail, setEditEmail] = useState('')
+  const [editRole, setEditRole] = useState<UserRole>('class_teacher')
+  const [editActive, setEditActive] = useState(true)
 
   const handleAdd = async (e: FormEvent) => {
     e.preventDefault()
-    if (!fullName.trim() || !email.trim()) return
-    await dataService.addTeacherProfile(fullName, email)
-    setFullName('')
-    setEmail('')
-    await queryClient.invalidateQueries({ queryKey: ['profiles'] })
+    setFormError(null)
+    try {
+      await dataService.addTeacherProfile(fullName, email, role, user)
+      setFullName('')
+      setEmail('')
+      setRole('class_teacher')
+      await queryClient.invalidateQueries({ queryKey: ['profiles'] })
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : 'Unable to add profile.')
+    }
+  }
+
+  const startEdit = (profile: UserProfile) => {
+    setFormError(null)
+    setEditingId(profile.id)
+    setEditName(profile.fullName)
+    setEditEmail(profile.email)
+    setEditRole(profile.role)
+    setEditActive(profile.isActive)
+  }
+
+  const handleSaveEdit = async (profileId: string) => {
+    setFormError(null)
+    try {
+      const updated = await dataService.updateProfile(
+        profileId,
+        {
+          fullName: editName,
+          email: editEmail,
+          role: editRole,
+          isActive: editActive,
+        },
+        user
+      )
+      if (user?.id === updated.id) {
+        refreshUser(updated)
+      }
+      setEditingId(null)
+      await queryClient.invalidateQueries({ queryKey: ['profiles'] })
+      await queryClient.invalidateQueries({ queryKey: ['assignments'] })
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : 'Unable to update profile.')
+    }
   }
 
   return (
     <DashboardLayout>
       <div className="space-y-6">
-        <h1 className="font-heading text-2xl font-semibold text-slate-900 dark:text-slate-100">
-          Manage Class Teachers
-        </h1>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <Link
+              to="/teacher/dashboard"
+              className="mb-1 inline-block text-xs font-medium text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100"
+            >
+              ← Back to Home
+            </Link>
+            <h1 className="font-heading text-2xl font-semibold text-slate-900 dark:text-slate-100">
+              Manage Profiles
+            </h1>
+          </div>
+        </div>
+
+        {formError && (
+          <div
+            role="alert"
+            className="rounded-xl border border-red-500/30 bg-red-50/80 px-3.5 py-2.5 text-xs font-medium text-red-700 dark:bg-red-950/30 dark:text-red-300"
+          >
+            {formError}
+          </div>
+        )}
 
         <GlassCard>
+          <h2 className="mb-3 font-heading text-sm font-semibold text-slate-900 dark:text-slate-100">
+            Add Profile
+          </h2>
           <form onSubmit={handleAdd} className="flex flex-wrap items-end gap-3">
             <div className="flex-1 min-w-[180px]">
-              <label className="mb-1 block text-xs font-medium">Teacher Name</label>
+              <label className="mb-1 block text-xs font-medium">Full Name</label>
               <input
                 type="text"
                 required
@@ -201,36 +270,142 @@ export function AdminTeachersPage() {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="teacher@school.edu"
+                placeholder="name@school.edu"
                 className="h-9 w-full rounded-xl border border-slate-200/90 bg-white/90 px-3 text-sm dark:border-slate-700 dark:bg-slate-900"
               />
             </div>
+            <div className="min-w-[150px]">
+              <label className="mb-1 block text-xs font-medium">Role</label>
+              <select
+                value={role}
+                onChange={(e) => setRole(e.target.value as UserRole)}
+                className="h-9 w-full rounded-xl border border-slate-200/90 bg-white/90 px-3 text-sm dark:border-slate-700 dark:bg-slate-900"
+              >
+                <option value="class_teacher">Class teacher</option>
+                <option value="administrator">Administrator</option>
+                <option value="superadministrator">Super administrator</option>
+              </select>
+            </div>
             <GlassButton type="submit" variant="primary" size="sm">
               <Plus size={14} strokeWidth={1.5} />
-              Add Teacher
+              Add Profile
             </GlassButton>
           </form>
         </GlassCard>
 
-        <GlassCard padding="none">
+        <GlassCard padding="none" className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead>
               <tr className="border-b border-slate-200/80 text-xs text-slate-500 dark:border-slate-700/80">
                 <th className="px-4 py-3">Name</th>
                 <th className="px-4 py-3">Email</th>
                 <th className="px-4 py-3">Role</th>
+                <th className="px-4 py-3">Status</th>
+                <th className="px-4 py-3 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200/60 dark:divide-slate-800">
-              {profiles.map((p) => (
-                <tr key={p.id}>
-                  <td className="px-4 py-3 font-medium">{p.fullName}</td>
-                  <td className="px-4 py-3 text-slate-600 dark:text-slate-400">{p.email}</td>
-                  <td className="px-4 py-3 text-xs text-slate-500">
-                    {p.role === 'administrator' ? 'Administrator' : p.role === 'superadministrator' ? 'Super administrator' : 'Class teacher'}
-                  </td>
-                </tr>
-              ))}
+              {profiles.map((p) => {
+                const isEditing = editingId === p.id
+                return (
+                  <tr key={p.id}>
+                    <td className="px-4 py-3 font-medium">
+                      {isEditing ? (
+                        <input
+                          type="text"
+                          value={editName}
+                          onChange={(e) => setEditName(e.target.value)}
+                          aria-label="Edit full name"
+                          className="h-9 w-full min-w-[140px] rounded-lg px-2.5 text-sm"
+                        />
+                      ) : (
+                        p.fullName
+                      )}
+                    </td>
+                    <td className="px-4 py-3 text-slate-600 dark:text-slate-400">
+                      {isEditing ? (
+                        <input
+                          type="email"
+                          value={editEmail}
+                          onChange={(e) => setEditEmail(e.target.value)}
+                          aria-label="Edit email"
+                          className="h-9 w-full min-w-[170px] rounded-lg px-2.5 text-sm"
+                        />
+                      ) : (
+                        p.email
+                      )}
+                    </td>
+                    <td className="px-4 py-3 text-xs text-slate-500">
+                      {isEditing ? (
+                        <select
+                          value={editRole}
+                          onChange={(e) => setEditRole(e.target.value as UserRole)}
+                          aria-label="Edit role"
+                          className="h-9 rounded-lg px-2 text-xs"
+                        >
+                          <option value="class_teacher">Class teacher</option>
+                          <option value="administrator">Administrator</option>
+                          <option value="superadministrator">Super administrator</option>
+                        </select>
+                      ) : p.role === 'administrator' ? (
+                        'Administrator'
+                      ) : p.role === 'superadministrator' ? (
+                        'Super administrator'
+                      ) : (
+                        'Class teacher'
+                      )}
+                    </td>
+                    <td className="px-4 py-3 text-xs">
+                      {isEditing ? (
+                        <label className="inline-flex cursor-pointer items-center gap-1.5">
+                          <input
+                            type="checkbox"
+                            checked={editActive}
+                            onChange={(e) => setEditActive(e.target.checked)}
+                            className="h-4 w-4 rounded"
+                          />
+                          <span>Active</span>
+                        </label>
+                      ) : p.isActive ? (
+                        <span className="text-emerald-700 dark:text-emerald-400">Active</span>
+                      ) : (
+                        <span className="text-slate-400">Inactive</span>
+                      )}
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      {isEditing ? (
+                        <div className="inline-flex items-center gap-1.5">
+                          <GlassButton
+                            size="sm"
+                            variant="primary"
+                            onClick={() => void handleSaveEdit(p.id)}
+                          >
+                            <Save size={13} strokeWidth={1.5} />
+                            Save
+                          </GlassButton>
+                          <GlassButton
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => setEditingId(null)}
+                          >
+                            <X size={13} strokeWidth={1.5} />
+                            Cancel
+                          </GlassButton>
+                        </div>
+                      ) : (
+                        <GlassButton
+                          size="sm"
+                          variant="secondary"
+                          onClick={() => startEdit(p)}
+                        >
+                          <Pencil size={13} strokeWidth={1.5} />
+                          Edit
+                        </GlassButton>
+                      )}
+                    </td>
+                  </tr>
+                )
+              })}
             </tbody>
           </table>
         </GlassCard>

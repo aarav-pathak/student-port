@@ -32,6 +32,7 @@ import {
   type SchoolClass,
   type StudentPortfolio,
   type UserProfile,
+  type UserRole,
 } from '@/types/domain'
 
 const STORAGE_KEY = 'classpulse_local_store_v1'
@@ -493,6 +494,7 @@ export const dataService = {
     input: {
       studentName: string
       parentName: string
+      admissionNo?: string
       rollNo: string
       dateOfBirth: string
       classId?: string
@@ -535,6 +537,7 @@ export const dataService = {
     const created = createEmptyPortfolio({
       studentName: input.studentName,
       parentName: input.parentName,
+      admissionNo: input.admissionNo,
       rollNo: input.rollNo,
       dateOfBirth: input.dateOfBirth,
       classId: targetAssignment.classId,
@@ -577,7 +580,7 @@ export const dataService = {
   },
 
   async bulkImportStudents(
-    rows: Array<{ studentName: string; parentName: string; rollNo: string; dateOfBirth: string }>,
+    rows: Array<{ studentName: string; parentName: string; rollNo: string; dateOfBirth: string; admissionNo?: string }>,
     user: UserProfile
   ): Promise<{ imported: number; skipped: Array<{ rollNo: string; reason: string }> }> {
     let imported = 0
@@ -624,6 +627,7 @@ export const dataService = {
         ...updated,
         studentName: sanitizeText(updated.studentName),
         parentName: sanitizeText(updated.parentName),
+        admissionNo: sanitizeText(updated.admissionNo ?? ''),
         rollNo: sanitizeText(updated.rollNo),
         updatedAt: new Date().toISOString(),
         version: currentVersion + 1,
@@ -684,6 +688,7 @@ export const dataService = {
       ...updated,
       studentName: sanitizeText(updated.studentName),
       parentName: sanitizeText(updated.parentName),
+      admissionNo: sanitizeText(updated.admissionNo ?? ''),
       rollNo: sanitizeText(updated.rollNo),
       updatedAt: new Date().toISOString(),
       version: existing.version + 1,
@@ -774,18 +779,123 @@ export const dataService = {
     return created
   },
 
-  async addTeacherProfile(fullName: string, email: string): Promise<UserProfile> {
+  async addTeacherProfile(
+    fullName: string,
+    email: string,
+    role: UserRole = 'class_teacher',
+    actor?: UserProfile | null
+  ): Promise<UserProfile> {
+    if (actor && actor.role !== 'superadministrator') {
+      throw new Error('Only Super Admin can add user profiles.')
+    }
+    const cleanName = sanitizeText(fullName)
+    const cleanEmail = sanitizeText(email).toLowerCase()
+    if (!cleanName || !cleanEmail) {
+      throw new Error('Full name and email are required.')
+    }
+
+    const existingProfiles = await this.getProfiles()
+    if (existingProfiles.some((p) => p.email.toLowerCase() === cleanEmail)) {
+      throw new Error(`A profile with email "${cleanEmail}" already exists.`)
+    }
+
     const created: UserProfile = {
-      id: `teacher-${Date.now()}`,
-      institutionId: DEMO_INSTITUTION_ID,
-      email: sanitizeText(email).toLowerCase(),
-      fullName: sanitizeText(fullName),
-      role: 'class_teacher',
+      id: crypto.randomUUID ? crypto.randomUUID() : `teacher-${Date.now()}`,
+      institutionId: actor?.institutionId ?? DEMO_INSTITUTION_ID,
+      email: cleanEmail,
+      fullName: cleanName,
+      role,
       isActive: true,
     }
+
+    if (shouldUseRemote(actor)) {
+      const { error } = await supabase!.from('profiles').insert({
+        id: created.id,
+        institution_id: created.institutionId,
+        email: created.email,
+        full_name: created.fullName,
+        role: created.role,
+        is_active: created.isActive,
+      })
+      if (error) {
+        throw new Error(
+          error.message.includes('foreign key')
+            ? 'Provision the user in Supabase Authentication first, then link their profile.'
+            : error.message
+        )
+      }
+      return created
+    }
+
     store.profiles = [...store.profiles, created]
     persistStore()
     return created
+  },
+
+  async updateProfile(
+    profileId: string,
+    updates: {
+      fullName?: string
+      email?: string
+      role?: UserRole
+      isActive?: boolean
+    },
+    actor?: UserProfile | null
+  ): Promise<UserProfile> {
+    if (actor && actor.role !== 'superadministrator') {
+      throw new Error('Only Super Admin can update user profiles.')
+    }
+
+    const existingProfiles = await this.getProfiles()
+    const target = existingProfiles.find((p) => p.id === profileId)
+    if (!target) {
+      throw new Error('Profile not found.')
+    }
+
+    const nextEmail =
+      updates.email !== undefined ? sanitizeText(updates.email).toLowerCase() : target.email
+    const nextName =
+      updates.fullName !== undefined ? sanitizeText(updates.fullName) : target.fullName
+    if (!nextName || !nextEmail) {
+      throw new Error('Full name and email cannot be empty.')
+    }
+
+    if (
+      existingProfiles.some(
+        (p) => p.id !== profileId && p.email.toLowerCase() === nextEmail
+      )
+    ) {
+      throw new Error(`Another profile already uses "${nextEmail}".`)
+    }
+
+    const updated: UserProfile = {
+      ...target,
+      fullName: nextName,
+      email: nextEmail,
+      role: updates.role ?? target.role,
+      isActive: updates.isActive ?? target.isActive,
+    }
+
+    if (shouldUseRemote(actor)) {
+      const { error } = await supabase!
+        .from('profiles')
+        .update({
+          full_name: updated.fullName,
+          email: updated.email,
+          role: updated.role,
+          is_active: updated.isActive,
+        })
+        .eq('id', profileId)
+      if (error) throw new Error(error.message)
+      return updated
+    }
+
+    store.profiles = store.profiles.map((p) => (p.id === profileId ? updated : p))
+    store.assignments = store.assignments.map((a) =>
+      a.teacherId === profileId ? { ...a, teacherName: updated.fullName } : a
+    )
+    persistStore()
+    return updated
   },
 
   async getAuditLogs(): Promise<AuditLogEntry[]> {

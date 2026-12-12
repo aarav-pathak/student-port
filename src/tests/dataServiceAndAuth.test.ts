@@ -61,12 +61,46 @@ describe('DataService Authorization, Roll Uniqueness & Bulk Import', () => {
     const srishti = demoProfiles[0]
     const res = await dataService.bulkImportStudents(
       [
-        { studentName: 'New Student 1', parentName: 'Parent 1', rollNo: '42', dateOfBirth: '2018-02-02' },
+        { studentName: 'New Student 1', parentName: 'Parent 1', rollNo: '42', dateOfBirth: '2018-02-02', admissionNo: '2026/500' },
         { studentName: 'Duplicate Roll 1', parentName: 'Parent 2', rollNo: '42', dateOfBirth: '2018-02-02' },
       ],
       srishti
     )
     expect(res.imported).toBe(1)
     expect(res.skipped).toHaveLength(1)
+    const list = await dataService.getAuthorizedPortfolios(srishti)
+    expect(list[0].admissionNo).toBe('2026/500')
+  })
+
+  it('allows only superadministrator to add and update existing profile fields', async () => {
+    const admin = demoProfiles[1]
+    const superadmin = demoProfiles[2]
+
+    await expect(
+      dataService.addTeacherProfile('New Teacher', 'new@dwps.edu', 'class_teacher', admin)
+    ).rejects.toThrow(/Only Super Admin/)
+
+    const created = await dataService.addTeacherProfile(
+      'New Teacher',
+      'new@dwps.edu',
+      'class_teacher',
+      superadmin
+    )
+    expect(created.fullName).toBe('New Teacher')
+    expect(created.role).toBe('class_teacher')
+    expect(created.isActive).toBe(true)
+
+    await expect(
+      dataService.updateProfile(created.id, { fullName: 'Blocked' }, admin)
+    ).rejects.toThrow(/Only Super Admin/)
+
+    const updated = await dataService.updateProfile(
+      created.id,
+      { fullName: 'Updated Teacher', role: 'administrator', isActive: false },
+      superadmin
+    )
+    expect(updated.fullName).toBe('Updated Teacher')
+    expect(updated.role).toBe('administrator')
+    expect(updated.isActive).toBe(false)
   })
 })

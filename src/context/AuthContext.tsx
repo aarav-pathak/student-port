@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import { isSupabaseConfigured, supabase } from '@/lib/supabase'
+import { dataService } from '@/services/dataService'
 import { demoProfiles } from '@/services/demoData'
 import type { UserProfile } from '@/types/domain'
 
@@ -9,6 +10,7 @@ interface AuthContextValue {
   isDemoUser: boolean
   signInWithPassword: (email: string, password: string, remember?: boolean) => Promise<void>
   sendPasswordReset: (email: string) => Promise<void>
+  refreshUser: (updated: UserProfile) => void
   signOut: () => Promise<void>
 }
 
@@ -85,9 +87,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (password !== localPasswords[trimmed]) {
         throw new Error('Invalid email or password.')
       }
-      const matched = demoProfiles.find((p) => p.email.toLowerCase() === trimmed)
-      if (!matched) {
-        throw new Error('Invalid email or password.')
+      const liveProfiles = await dataService.getProfiles()
+      const matched =
+        liveProfiles.find((p) => p.email.toLowerCase() === trimmed) ??
+        demoProfiles.find((p) => p.email.toLowerCase() === trimmed)
+      if (!matched || !matched.isActive) {
+        throw new Error('Account is inactive or not found.')
       }
       localStorage.setItem(DEMO_USER_KEY, JSON.stringify(matched))
       setUser(matched)
@@ -134,6 +139,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!email.includes('@')) throw new Error('Enter a valid email address.')
   }
 
+  const refreshUser = (updated: UserProfile) => {
+    setUser(updated)
+    if (localStorage.getItem(DEMO_USER_KEY)) {
+      localStorage.setItem(DEMO_USER_KEY, JSON.stringify(updated))
+    }
+  }
+
   const signOut = async () => {
     if (isSupabaseConfigured && supabase) {
       await supabase.auth.signOut()
@@ -154,6 +166,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isDemoUser,
         signInWithPassword,
         sendPasswordReset,
+        refreshUser,
         signOut,
       }}
     >

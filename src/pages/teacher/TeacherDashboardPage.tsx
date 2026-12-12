@@ -394,6 +394,9 @@ export function TeacherDashboardPage() {
                   <Link to="/teacher/academic-progress">
                     <GlassButton size="sm" variant="ghost">Bulk Marks</GlassButton>
                   </Link>
+                  <Link to="/admin/teachers">
+                    <GlassButton size="sm" variant="ghost">Profiles</GlassButton>
+                  </Link>
                   <Link to="/admin/settings">
                     <GlassButton size="sm" variant="ghost">Super Admin Settings</GlassButton>
                   </Link>

@@ -11,6 +11,7 @@ import {
 export const studentPersonalInfoSchema = z.object({
   studentName: z.string().trim().min(1, 'Student’s Name is required').max(120),
   parentName: z.string().trim().max(120).optional().default(''),
+  admissionNo: z.string().trim().max(40).optional().default(''),
   sectionId: z.string().optional().default(''),
   rollNo: z.string().trim().min(1, 'Roll No. is required').max(20),
   dateOfBirth: z
@@ -39,6 +40,7 @@ export const csvStudentRowSchema = z.object({
       const d = new Date(val)
       return !Number.isNaN(d.getTime()) && d <= new Date()
     }, 'Invalid or future Date of Birth'),
+  admissionNo: z.string().trim().max(40).optional().default(''),
 })
 
 export function validateMarkValue(
