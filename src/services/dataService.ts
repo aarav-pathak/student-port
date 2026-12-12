@@ -37,7 +37,9 @@ import {
 
 const STORAGE_KEY = 'classpulse_local_store_v1'
 const DEMO_SEED_VERSION = 6
-const CLASS8_SHEET_PORTFOLIOS = new Map(createDemoPortfolios().map((portfolio) => [portfolio.rollNo, portfolio]))
+const CLASS8_SHEET_PORTFOLIOS = new Map(
+  (import.meta.env.DEV ? createDemoPortfolios() : []).map((portfolio) => [portfolio.rollNo, portfolio])
+)
 
 interface LocalStoreState {
   institution: Institution
@@ -92,7 +94,7 @@ function getInitialStore(): LocalStoreState {
     sections: demoSections,
     assignments: demoAssignments,
     examConfigs: demoExamConfigs,
-    portfolios: import.meta.env.MODE === 'test' ? [] : createDemoPortfolios(),
+    portfolios: import.meta.env.DEV && import.meta.env.MODE !== 'test' ? createDemoPortfolios() : [],
     auditLogs: demoAuditLogs,
     seedVersion: DEMO_SEED_VERSION,
   }
@@ -151,7 +153,7 @@ function getInitialStore(): LocalStoreState {
       classes: demoClasses,
       assignments: demoAssignments,
       examConfigs: demoExamConfigs,
-      portfolios: import.meta.env.MODE === 'test' ? [] : createDemoPortfolios(),
+      portfolios: import.meta.env.DEV && import.meta.env.MODE !== 'test' ? createDemoPortfolios() : [],
       seedVersion: DEMO_SEED_VERSION,
     }
 }
@@ -188,22 +190,15 @@ export function resetDemoStore() {
     sections: demoSections,
     assignments: demoAssignments,
     examConfigs: demoExamConfigs,
-    portfolios: import.meta.env.MODE === 'test' ? [] : createDemoPortfolios(),
+    portfolios: import.meta.env.DEV && import.meta.env.MODE !== 'test' ? createDemoPortfolios() : [],
     auditLogs: demoAuditLogs,
     seedVersion: DEMO_SEED_VERSION,
   }
   persistStore()
 }
 
-function shouldUseRemote(user?: UserProfile | null): boolean {
-  if (!isSupabaseConfigured || !supabase) return false
-  if (user && demoProfiles.some((p) => p.id === user.id)) return false
-  try {
-    if (localStorage.getItem('classpulse_demo_session_v1')) return false
-  } catch {
-    // ignore
-  }
-  return true
+function shouldUseRemote(): boolean {
+  return isSupabaseConfigured && Boolean(supabase)
 }
 
 export function createEmptyPortfolio(params: {
@@ -449,42 +444,47 @@ export const dataService = {
   },
 
   async getExamConfigs(classId = DEMO_CLASS_ID): Promise<ExamConfiguration[]> {
-    if (shouldUseRemote()) {
-      try {
-        const { data, error } = await supabase!
-          .from('examination_configurations')
-          .select('id,institution_id,academic_session_id,class_id,exam_code,subject_code,max_marks,is_due')
-          .eq('class_id', classId)
-        if (!error && data && data.length > 0) {
-          return data.map((config) => ({
-            id: config.id,
-            institutionId: config.institution_id,
-            academicSessionId: config.academic_session_id,
-            classId: config.class_id,
-            examCode: config.exam_code,
-            subjectCode: config.subject_code,
-            maxMarks: Number(config.max_marks),
-            isDue: config.is_due,
-          }))
-        }
-      } catch {
-        // fallback
-      }
+    if (supabase) {
+      const { data, error } = await supabase
+        .from('examination_configurations')
+        .select('id,institution_id,academic_session_id,class_id,exam_code,subject_code,max_marks,is_due,academic_sessions!inner(is_active)')
+        .eq('class_id', classId)
+        .eq('academic_sessions.is_active', true)
+      if (error) throw new Error(error.message)
+      return data.map((config) => ({
+        id: config.id,
+        institutionId: config.institution_id,
+        academicSessionId: config.academic_session_id,
+        classId: config.class_id,
+        examCode: config.exam_code,
+        subjectCode: config.subject_code,
+        maxMarks: Number(config.max_marks),
+        isDue: config.is_due,
+      }))
     }
     return store.examConfigs.filter((c) => c.classId === classId)
   },
 
-  async updateExamConfig(configId: string, maxMarks: number, isDue: boolean): Promise<ExamConfiguration[]> {
+  async updateExamConfig(configId: string, maxMarks: number): Promise<void> {
+    if (supabase) {
+      const { error } = await supabase
+        .from('examination_configurations')
+        .update({ max_marks: maxMarks })
+        .eq('id', configId)
+        .select('id')
+        .single()
+      if (error) throw new Error(error.message)
+      return
+    }
     store.examConfigs = store.examConfigs.map((c) =>
-      c.id === configId ? { ...c, maxMarks, isDue } : c
+      c.id === configId ? { ...c, maxMarks } : c
     )
     persistStore()
-    return store.examConfigs
   },
 
   // Portfolios (enforces teacher assignment authorization)
   async getAuthorizedPortfolios(user: UserProfile): Promise<StudentPortfolio[]> {
-    if (shouldUseRemote(user)) return getRemotePortfolios(user)
+    if (shouldUseRemote()) return getRemotePortfolios(user)
     if (user.role !== 'class_teacher') {
       return store.portfolios.filter((p) => p.institutionId === user.institutionId)
     }
@@ -567,7 +567,7 @@ export const dataService = {
       institutionId: user.institutionId,
     })
 
-    if (shouldUseRemote(user)) {
+    if (shouldUseRemote()) {
       const { error } = await supabase!.from('classpulse_portfolio_records').insert({
         institution_id: user.institutionId,
         portfolio_id: created.id,
@@ -625,7 +625,7 @@ export const dataService = {
     if (user.role === 'administrator') {
       throw new Error('Administrator accounts are read-only.')
     }
-    if (shouldUseRemote(user)) {
+    if (shouldUseRemote()) {
       const { data: current, error: readError } = await supabase!
         .from('classpulse_portfolio_records')
         .select('version')
@@ -826,7 +826,7 @@ export const dataService = {
       isActive: true,
     }
 
-    if (shouldUseRemote(actor)) {
+    if (shouldUseRemote()) {
       const { error } = await supabase!.from('profiles').insert({
         id: created.id,
         institution_id: created.institutionId,
@@ -894,7 +894,7 @@ export const dataService = {
       isActive: updates.isActive ?? target.isActive,
     }
 
-    if (shouldUseRemote(actor)) {
+    if (shouldUseRemote()) {
       const { error } = await supabase!
         .from('profiles')
         .update({

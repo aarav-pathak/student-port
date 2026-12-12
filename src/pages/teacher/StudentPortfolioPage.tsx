@@ -22,7 +22,7 @@ import { GlassButton } from '@/components/ui/GlassButton'
 import { GlassCard } from '@/components/ui/GlassCard'
 import { LoadingSkeleton } from '@/components/ui/LoadingSkeleton'
 import { useAuth } from '@/context/AuthContext'
-import { formatClassLabel, getInitials } from '@/lib/utils'
+import { findPortfolioRouteIndex, formatClassLabel, getInitials } from '@/lib/utils'
 import { dataService } from '@/services/dataService'
 import { downloadIndividualPortfolioPdf } from '@/services/pdfOfficial'
 import { OFFICIAL_SECTIONS, type StudentPortfolio } from '@/types/domain'
@@ -45,11 +45,14 @@ export function StudentPortfolioPage() {
     queryKey: ['portfolios', user?.id],
     queryFn: () => dataService.getAuthorizedPortfolios(user!),
     enabled: Boolean(user),
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: 'always',
   })
 
   const { data: examConfigs = [] } = useQuery({
     queryKey: ['exam-configs'],
     queryFn: () => dataService.getExamConfigs(),
+    refetchOnMount: 'always',
   })
 
   const { data: institution } = useQuery({
@@ -75,16 +78,21 @@ export function StudentPortfolioPage() {
     [portfolios]
   )
 
-  const loadedPortfolio =
-    sortedPortfolios.find((p) => p.id === studentId || p.studentId === studentId) ?? null
+  const loadedPortfolio = sortedPortfolios[findPortfolioRouteIndex(sortedPortfolios, studentId)] ?? null
 
   useEffect(() => {
-    if (loadedPortfolio) {
+    if (!loadedPortfolio) return
+    if (draft?.id !== loadedPortfolio.id) {
       setDraft(loadedPortfolio)
       setSaveStatus('idle')
       setSaveError(null)
+    } else if (
+      loadedPortfolio.version > draft.version &&
+      (saveStatus === 'idle' || saveStatus === 'saved')
+    ) {
+      setDraft(loadedPortfolio)
     }
-  }, [loadedPortfolio?.id])
+  }, [draft?.id, draft?.version, loadedPortfolio, saveStatus])
 
   const persistDraft = useCallback(
     async (toSave: StudentPortfolio) => {

@@ -72,7 +72,7 @@ export function AcademicProgressPage() {
 export function MonthlyProgressPage() {
   const { user } = useAuth()
   const queryClient = useQueryClient()
-  const [selectedMonth, setSelectedMonth] = useState<MonthCode>('december')
+  const [selectedMonth, setSelectedMonth] = useState<MonthCode>('november')
   const [savedMsg, setSavedMsg] = useState<string | null>(null)
   const [drafts, setDrafts] = useState<StudentPortfolio[] | null>(null)
 
@@ -95,9 +95,10 @@ export function MonthlyProgressPage() {
     setDrafts(
       activeList.map((p) => {
         if (p.id !== portfolioId) return p
-        const nextMonthly = p.monthlyProgress.map((m) =>
-          m.monthCode === selectedMonth ? { ...m, [field]: val } : m
-        )
+        const existing = p.monthlyProgress.find((m) => m.monthCode === selectedMonth)
+        const nextMonthly = existing
+          ? p.monthlyProgress.map((m) => m === existing ? { ...m, [field]: val } : m)
+          : [...p.monthlyProgress, { monthCode: selectedMonth, academicProgress: '', remarks: '', [field]: val }]
         return { ...p, monthlyProgress: nextMonthly }
       })
     )
@@ -127,7 +128,7 @@ export function MonthlyProgressPage() {
               Bulk Monthly Progress Entry
             </h1>
             <p className="mt-0.5 text-sm text-slate-600 dark:text-slate-400">
-              Record academic progress and remarks for a selected month (April–March, excluding June).
+              Record academic progress and remarks from November through October.
             </p>
           </div>
           <div className="flex items-center gap-2">

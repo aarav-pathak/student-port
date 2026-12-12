@@ -19,6 +19,7 @@ const DEMO_USER_KEY = 'classpulse_demo_session_v1'
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<UserProfile | null>(() => {
+    if (!import.meta.env.DEV || isSupabaseConfigured) return null
     try {
       const saved = localStorage.getItem(DEMO_USER_KEY)
       return saved ? (JSON.parse(saved) as UserProfile) : null
@@ -34,6 +35,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return
     }
 
+    localStorage.removeItem(DEMO_USER_KEY)
     supabase.auth
       .getSession()
       .then(async ({ data }) => {
@@ -55,22 +57,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           }
         }
       })
-      .catch(() => {
-        // Offline or unreachable Supabase: keep local/demo session
-      })
+      .catch(() => setUser(null))
       .finally(() => {
         setLoading(false)
       })
 
     const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (!session) {
-        try {
-          const savedDemo = localStorage.getItem(DEMO_USER_KEY)
-          if (!savedDemo) setUser(null)
-        } catch {
-          setUser(null)
-        }
-      }
+      if (!session) setUser(null)
     })
     return () => sub.subscription.unsubscribe()
   }, [])
@@ -78,29 +71,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signInWithPassword = async (email: string, password: string) => {
     const trimmed = email.trim().toLowerCase()
 
-    // Exact local/offline credentials check first
-    const localPasswords: Record<string, string> = {
-      'admin@gmail.com': 'admin@123',
-      'superadmin@gmail.com': 'superadmin@123',
-    }
-    if (trimmed in localPasswords) {
-      if (password !== localPasswords[trimmed]) {
-        throw new Error('Invalid email or password.')
-      }
-      const liveProfiles = await dataService.getProfiles()
-      const matched =
-        liveProfiles.find((p) => p.email.toLowerCase() === trimmed) ??
-        demoProfiles.find((p) => p.email.toLowerCase() === trimmed)
-      if (!matched || !matched.isActive) {
-        throw new Error('Account is inactive or not found.')
-      }
-      localStorage.setItem(DEMO_USER_KEY, JSON.stringify(matched))
-      setUser(matched)
-      return
-    }
-
     if (isSupabaseConfigured && supabase) {
-      const { data, error } = await supabase.auth.signInWithPassword({ email, password })
+      const { data, error } = await supabase.auth.signInWithPassword({ email: trimmed, password })
       if (error || !data.user) {
         throw new Error(error?.message ?? 'Invalid email or password.')
       }
@@ -125,6 +97,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return
     }
 
+    if (import.meta.env.DEV) {
+      const localPasswords: Record<string, string> = {
+        'admin@gmail.com': 'admin@123',
+        'superadmin@gmail.com': 'superadmin@123',
+      }
+      if (Object.hasOwn(localPasswords, trimmed) && password === localPasswords[trimmed]) {
+        const profiles = await dataService.getProfiles()
+        const matched = profiles.find((p) => p.email.toLowerCase() === trimmed)
+        if (!matched?.isActive) throw new Error('Account is inactive or not found.')
+        localStorage.setItem(DEMO_USER_KEY, JSON.stringify(matched))
+        setUser(matched)
+        return
+      }
+    }
+
     throw new Error('Invalid email or password.')
   }
 
@@ -141,7 +128,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const refreshUser = (updated: UserProfile) => {
     setUser(updated)
-    if (localStorage.getItem(DEMO_USER_KEY)) {
+      if (import.meta.env.DEV && !isSupabaseConfigured) {
       localStorage.setItem(DEMO_USER_KEY, JSON.stringify(updated))
     }
   }

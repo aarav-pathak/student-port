@@ -1,6 +1,7 @@
 import { clsx, type ClassValue } from 'clsx'
 import { format, isValid, parseISO } from 'date-fns'
 import { twMerge } from 'tailwind-merge'
+import type { StudentPortfolio } from '@/types/domain'
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
@@ -15,6 +16,18 @@ export function getInitials(name: string): string {
 
 export function formatClassLabel(className: string, sectionName?: string | null): string {
   return sectionName ? `Class ${className} · Section ${sectionName}` : `Class ${className}`
+}
+
+export function findPortfolioRouteIndex(portfolios: StudentPortfolio[], routeId?: string): number {
+  if (!routeId) return -1
+  const index = portfolios.findIndex((record) => record.id === routeId || record.studentId === routeId)
+  if (index !== -1) return index
+
+  // Old offline Class 8 links used the roll number in place of the live record ID.
+  const rollNo = /^(?:portfolio|student)-class8-(\d+)$/.exec(routeId)?.[1]
+  return rollNo
+    ? portfolios.findIndex((record) => record.className === '8' && record.rollNo === rollNo)
+    : -1
 }
 
 export function formatDateDisplay(isoDate: string | null | undefined): string {

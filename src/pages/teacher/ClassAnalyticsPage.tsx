@@ -131,7 +131,7 @@ export function ClassAnalyticsPage() {
         {/* Monthly Portfolio Completion */}
         <GlassCard>
           <h3 className="font-heading text-sm font-semibold text-slate-900 dark:text-slate-100">
-            Month-wise Portfolio Completion (April – March, excluding June)
+            Monthly Portfolio Completion (November–October)
           </h3>
           <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6">
             {OFFICIAL_MONTHS.map((m) => {

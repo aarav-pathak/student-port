@@ -100,14 +100,20 @@ export const demoAssignments: ClassTeacherAssignment[] = [
   },
 ]
 
-export const demoExamConfigs: ExamConfiguration[] = [
-  { id: 'cfg-ut1', institutionId: DEMO_INSTITUTION_ID, academicSessionId: DEMO_SESSION_ID, classId: DEMO_CLASS_ID, examCode: 'ut1', subjectCode: 'all', maxMarks: 25, isDue: false },
-  { id: 'cfg-hy', institutionId: DEMO_INSTITUTION_ID, academicSessionId: DEMO_SESSION_ID, classId: DEMO_CLASS_ID, examCode: 'half_yearly', subjectCode: 'all', maxMarks: 80, isDue: true },
-  { id: 'cfg-hy-comp', institutionId: DEMO_INSTITUTION_ID, academicSessionId: DEMO_SESSION_ID, classId: DEMO_CLASS_ID, examCode: 'half_yearly', subjectCode: 'computer', maxMarks: 50, isDue: true },
-  { id: 'cfg-hy-gk', institutionId: DEMO_INSTITUTION_ID, academicSessionId: DEMO_SESSION_ID, classId: DEMO_CLASS_ID, examCode: 'half_yearly', subjectCode: 'gk', maxMarks: 50, isDue: true },
-  { id: 'cfg-ut2', institutionId: DEMO_INSTITUTION_ID, academicSessionId: DEMO_SESSION_ID, classId: DEMO_CLASS_ID, examCode: 'ut2', subjectCode: 'all', maxMarks: 20, isDue: true },
-  { id: 'cfg-ann', institutionId: DEMO_INSTITUTION_ID, academicSessionId: DEMO_SESSION_ID, classId: DEMO_CLASS_ID, examCode: 'annual', subjectCode: 'all', maxMarks: 100, isDue: false },
-]
+export const demoExamConfigs: ExamConfiguration[] = OFFICIAL_EXAMS.flatMap((exam) =>
+  (['all', 'computer', 'gk'] as const)
+    .filter((subject) => subject === 'all' || exam.computerAndGkMaxMarks !== exam.defaultMaxMarks)
+    .map((subject) => ({
+      id: `cfg-${exam.code}-${subject}`,
+      institutionId: DEMO_INSTITUTION_ID,
+      academicSessionId: DEMO_SESSION_ID,
+      classId: DEMO_CLASS_ID,
+      examCode: exam.code,
+      subjectCode: subject,
+      maxMarks: subject === 'all' ? exam.defaultMaxMarks : exam.computerAndGkMaxMarks,
+      isDue: exam.code !== 'annual',
+    }))
+)
 
 interface RealStudentRow {
   rollNo: string

@@ -33,27 +33,28 @@ export type GradedSubjectCode = (typeof OFFICIAL_GRADED_SUBJECTS)[number]['code'
 export type SchoolGrade = 'A' | 'B' | 'C'
 
 export const OFFICIAL_EXAMS = [
-  { code: 'ut1', name: 'UT-1', order: 1, defaultMaxMarks: 25, typicalMonthIndex: 4 }, // August
-  { code: 'half_yearly', name: 'Half Yearly', order: 2, defaultMaxMarks: 80, typicalMonthIndex: 6 }, // October
-  { code: 'ut2', name: 'Unit Test II', order: 3, defaultMaxMarks: 20, typicalMonthIndex: 8 },
-  { code: 'annual', name: 'Annual', order: 4, defaultMaxMarks: 100, typicalMonthIndex: 11 }, // March
+  { code: 'ut1', name: 'UT-1', order: 1, defaultMaxMarks: 80, computerAndGkMaxMarks: 50, typicalMonthIndex: 4 }, // August
+  { code: 'half_yearly', name: 'Half Yearly', order: 2, defaultMaxMarks: 80, computerAndGkMaxMarks: 50, typicalMonthIndex: 6 }, // October
+  { code: 'ut2', name: 'Unit Test II', order: 3, defaultMaxMarks: 20, computerAndGkMaxMarks: 20, typicalMonthIndex: 8 },
+  { code: 'annual', name: 'Annual', order: 4, defaultMaxMarks: 80, computerAndGkMaxMarks: 50, typicalMonthIndex: 11 }, // March
 ] as const
 
 export type ExamCode = (typeof OFFICIAL_EXAMS)[number]['code']
 
-// Academic session runs April through March, strictly EXCLUDING June per school reference.
+// The portfolio progress cycle runs from November through October.
 export const OFFICIAL_MONTHS = [
-  { code: 'april', name: 'April', order: 1, calendarMonth: 4 },
-  { code: 'may', name: 'May', order: 2, calendarMonth: 5 },
-  { code: 'july', name: 'July', order: 3, calendarMonth: 7 },
-  { code: 'august', name: 'August', order: 4, calendarMonth: 8 },
-  { code: 'september', name: 'September', order: 5, calendarMonth: 9 },
-  { code: 'october', name: 'October', order: 6, calendarMonth: 10 },
-  { code: 'november', name: 'November', order: 7, calendarMonth: 11 },
-  { code: 'december', name: 'December', order: 8, calendarMonth: 12 },
-  { code: 'january', name: 'January', order: 9, calendarMonth: 1 },
-  { code: 'february', name: 'February', order: 10, calendarMonth: 2 },
-  { code: 'march', name: 'March', order: 11, calendarMonth: 3 },
+  { code: 'november', name: 'November', order: 1, calendarMonth: 11 },
+  { code: 'december', name: 'December', order: 2, calendarMonth: 12 },
+  { code: 'january', name: 'January', order: 3, calendarMonth: 1 },
+  { code: 'february', name: 'February', order: 4, calendarMonth: 2 },
+  { code: 'march', name: 'March', order: 5, calendarMonth: 3 },
+  { code: 'april', name: 'April', order: 6, calendarMonth: 4 },
+  { code: 'may', name: 'May', order: 7, calendarMonth: 5 },
+  { code: 'june', name: 'June', order: 8, calendarMonth: 6 },
+  { code: 'july', name: 'July', order: 9, calendarMonth: 7 },
+  { code: 'august', name: 'August', order: 10, calendarMonth: 8 },
+  { code: 'september', name: 'September', order: 11, calendarMonth: 9 },
+  { code: 'october', name: 'October', order: 12, calendarMonth: 10 },
 ] as const
 
 export type MonthCode = (typeof OFFICIAL_MONTHS)[number]['code']

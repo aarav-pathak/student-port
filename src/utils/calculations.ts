@@ -33,7 +33,10 @@ export function getMaxMarks(
   )
   if (general) return general.maxMarks
 
-  return OFFICIAL_EXAMS.find((e) => e.code === examCode)?.defaultMaxMarks ?? 100
+  const exam = OFFICIAL_EXAMS.find((e) => e.code === examCode)
+  return (subjectCode === 'computer' || subjectCode === 'gk'
+    ? exam?.computerAndGkMaxMarks
+    : exam?.defaultMaxMarks) ?? 100
 }
 
 export function isExamDue(
@@ -45,26 +48,27 @@ export function isExamDue(
   return examCode !== 'annual'
 }
 
-export function getAcademicSessionStartYear(referenceDate = new Date()): number {
+const progressStartMonth = OFFICIAL_MONTHS[0].calendarMonth
+
+function getProgressCycleStartYear(referenceDate: Date): number {
   const month = referenceDate.getMonth() + 1 // 1..12
   const year = referenceDate.getFullYear()
-  // Academic session starts in April (month 4)
-  return month >= 4 ? year : year - 1
+  return month >= progressStartMonth ? year : year - 1
 }
 
-export function getMonthCalendarDate(monthCode: MonthCode, sessionStartYear: number): Date {
+export function getMonthCalendarDate(monthCode: MonthCode, cycleStartYear: number): Date {
   const m = OFFICIAL_MONTHS.find((item) => item.code === monthCode)
-  if (!m) return new Date(sessionStartYear, 3, 1)
-  const year = m.calendarMonth >= 4 ? sessionStartYear : sessionStartYear + 1
+  if (!m) return new Date(cycleStartYear, progressStartMonth - 1, 1)
+  const year = m.calendarMonth >= progressStartMonth ? cycleStartYear : cycleStartYear + 1
   return new Date(year, m.calendarMonth - 1, 1)
 }
 
 export function isMonthDue(
   monthCode: MonthCode,
   referenceDate = new Date(),
-  sessionStartYear = getAcademicSessionStartYear(referenceDate)
+  cycleStartYear = getProgressCycleStartYear(referenceDate)
 ): boolean {
-  const monthStart = getMonthCalendarDate(monthCode, sessionStartYear)
+  const monthStart = getMonthCalendarDate(monthCode, cycleStartYear)
   const refMonthStart = new Date(referenceDate.getFullYear(), referenceDate.getMonth(), 1)
   return monthStart <= refMonthStart
 }
@@ -175,7 +179,6 @@ export function calculatePortfolioCompletion(
   institution?: Institution,
   referenceDate = new Date()
 ): PortfolioCompletionSummary {
-  const sessionStartYear = getAcademicSessionStartYear(referenceDate)
   const missingItems: string[] = []
   const sectionStatuses: Record<number, SectionStatus> = {}
 
@@ -232,7 +235,7 @@ export function calculatePortfolioCompletion(
   }
 
   // Section 3: Monthly Progress Tracker (only due months count toward current completion)
-  const dueMonths = OFFICIAL_MONTHS.filter((m) => isMonthDue(m.code, referenceDate, sessionStartYear))
+  const dueMonths = OFFICIAL_MONTHS.filter((m) => isMonthDue(m.code, referenceDate))
   const monthlyCompletedCount = dueMonths.filter((m) => {
     const rec = portfolio.monthlyProgress.find((p) => p.monthCode === m.code)
     return Boolean(rec && (rec.academicProgress.trim() || rec.remarks.trim()))

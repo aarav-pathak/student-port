@@ -19,7 +19,7 @@ import { GlassButton } from '@/components/ui/GlassButton'
 import { GlassCard } from '@/components/ui/GlassCard'
 import { LoadingSkeleton } from '@/components/ui/LoadingSkeleton'
 import { useAuth } from '@/context/AuthContext'
-import { formatClassLabel, getInitials } from '@/lib/utils'
+import { findPortfolioRouteIndex, formatClassLabel, getInitials } from '@/lib/utils'
 import { dataService } from '@/services/dataService'
 import { downloadIndividualPortfolioPdf } from '@/services/pdfOfficial'
 import {
@@ -49,6 +49,8 @@ export function StudentAnalyticsPage() {
     queryKey: ['portfolios', user?.id],
     queryFn: () => dataService.getAuthorizedPortfolios(user!),
     enabled: Boolean(user),
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: 'always',
   })
 
   const { data: examConfigs = [] } = useQuery({
@@ -74,9 +76,7 @@ export function StudentAnalyticsPage() {
     [portfolios]
   )
 
-  const currentIndex = sortedPortfolios.findIndex(
-    (p) => p.id === studentId || p.studentId === studentId
-  )
+  const currentIndex = findPortfolioRouteIndex(sortedPortfolios, studentId)
   const student = currentIndex >= 0 ? sortedPortfolios[currentIndex] : null
 
   if (isLoading || !institution) {

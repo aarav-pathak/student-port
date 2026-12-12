@@ -103,30 +103,29 @@ export function AcademicMarksTable({
         </div>
       )}
 
-      <div className="overflow-x-auto rounded-xl border border-slate-200/80 dark:border-slate-700/80">
+      <div
+        role="region"
+        aria-label="Academic marks by exam"
+        tabIndex={0}
+        className="overflow-x-auto rounded-xl border border-slate-200/80 dark:border-slate-700/80"
+      >
         <table className="w-full text-left text-sm">
           <thead>
             <tr className="border-b border-slate-200/80 bg-slate-50/80 text-xs font-semibold text-slate-700 dark:border-slate-700/80 dark:bg-slate-800/60 dark:text-slate-200">
-              <th className="px-4 py-3">Subject</th>
-              {OFFICIAL_EXAMS.map((exam) => {
-                const max = getMaxMarks(examConfigs, exam.code, 'english')
-                return (
-                  <th key={exam.code} className="px-3 py-3 text-center">
-                    <div>{exam.name}</div>
-                    <div className="text-[11px] font-normal text-slate-500 dark:text-slate-400 tabular-nums">
-                      Max: {max}
-                    </div>
-                  </th>
-                )
-              })}
+              <th scope="col" className="sticky left-0 z-10 bg-slate-50 px-3 py-3 dark:bg-slate-800">Subject</th>
+              {OFFICIAL_EXAMS.map((exam) => (
+                <th key={exam.code} scope="col" className="whitespace-nowrap px-3 py-3 text-center">
+                  {exam.name}
+                </th>
+              ))}
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-200/70 dark:divide-slate-800">
             {OFFICIAL_SUBJECTS.map((subject) => (
               <tr key={subject.code} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30">
-                <td className="px-4 py-2.5 font-medium text-slate-900 dark:text-slate-100">
+                <th scope="row" className="sticky left-0 z-10 bg-white px-3 py-2 font-medium text-slate-900 dark:bg-slate-900 dark:text-slate-100">
                   {subject.name}
-                </td>
+                </th>
                 {OFFICIAL_EXAMS.map((exam) => {
                   const entry = getEntry(subject.code, exam.code)
                   const maxMarks = getMaxMarks(examConfigs, exam.code, subject.code)
@@ -147,8 +146,12 @@ export function AcademicMarksTable({
                           }
                           placeholder={isPresent ? '—' : entry.status === 'absent' ? 'AB' : 'N/A'}
                           aria-label={`${subject.name} ${exam.name} marks`}
-                          className="h-9 w-20 rounded-lg border border-slate-200/90 bg-white/90 px-2 text-center text-sm tabular-nums text-slate-900 focus:border-indigo-500 focus:outline-none disabled:bg-slate-100 disabled:text-slate-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:disabled:bg-slate-800"
+                          className="h-9 w-16 rounded-lg border border-slate-200/90 bg-white/90 px-2 text-center text-sm tabular-nums text-slate-900 focus:border-indigo-500 focus:outline-none disabled:bg-slate-100 disabled:text-slate-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:disabled:bg-slate-800"
                         />
+                        <span className="text-xs tabular-nums text-slate-500 dark:text-slate-400">
+                          <span aria-hidden="true">/{maxMarks}</span>
+                          <span className="sr-only">out of {maxMarks}</span>
+                        </span>
                         <select
                           value={entry.status}
                           onChange={(e) => {
@@ -175,9 +178,9 @@ export function AcademicMarksTable({
             ))}
             {OFFICIAL_GRADED_SUBJECTS.map((subject) => (
               <tr key={subject.code} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30">
-                <td className="px-4 py-2.5 font-medium text-slate-900 dark:text-slate-100">
+                <th scope="row" className="sticky left-0 z-10 bg-white px-3 py-2 font-medium text-slate-900 dark:bg-slate-900 dark:text-slate-100">
                   {subject.name} (grade)
-                </td>
+                </th>
                 {OFFICIAL_EXAMS.map((exam) => {
                   const grade = grades.find((entry) => entry.subjectCode === subject.code && entry.examCode === exam.code)?.gradeObtained ?? ''
                   return (
@@ -202,7 +205,7 @@ export function AcademicMarksTable({
         </table>
       </div>
       <p className="text-xs text-slate-500 dark:text-slate-400">
-        Blank cells mean no value appears on the supplied sheets. A zero is a recorded score.
+        Blank means no score recorded. Zero is a score.
       </p>
     </div>
   )

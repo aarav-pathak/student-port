@@ -38,7 +38,7 @@ describe('PDF Generation, Preview Model & UI Workflows', () => {
     expect(model.personalInfo).toHaveLength(7)
     expect(model.personalInfo.map((item) => item.label)).not.toContain('Section')
     expect(model.academicRows).toHaveLength(9)
-    expect(model.monthlyRows).toHaveLength(11)
+    expect(model.monthlyRows).toHaveLength(12)
     expect(model.skillRows).toHaveLength(6)
     expect(model.behaviourRows).toHaveLength(7)
     expect(model.strengths).toHaveLength(3)

@@ -17,6 +17,7 @@ import {
   calculateExamPercentage,
   calculatePortfolioCompletion,
   calculateStudentAcademicAverage,
+  getMaxMarks,
   isMonthDue,
 } from '@/utils/calculations'
 import { generateClassSummary, generateStudentSummary } from '@/utils/summaries'
@@ -42,7 +43,7 @@ describe('Official School Portfolio Reference Structure', () => {
     ])
   })
 
-  it('preserves the sheet subjects, Art grade, 4 exams, 11 months (no June), 6 skills, and 7 behaviour parameters', () => {
+  it('preserves the sheet subjects, Art grade, exams, November progress cycle, skills, and behaviour parameters', () => {
     expect(OFFICIAL_SUBJECTS.map((s) => s.name)).toEqual([
       'English',
       'Hindi',
@@ -61,19 +62,19 @@ describe('Official School Portfolio Reference Structure', () => {
       'Annual',
     ])
     expect(OFFICIAL_MONTHS.map((m) => m.name)).toEqual([
-      'April',
-      'May',
-      'July',
-      'August',
-      'September',
-      'October',
       'November',
       'December',
       'January',
       'February',
       'March',
+      'April',
+      'May',
+      'June',
+      'July',
+      'August',
+      'September',
+      'October',
     ])
-    expect(OFFICIAL_MONTHS.some((m) => m.name.toLowerCase() === 'june')).toBe(false)
     expect(OFFICIAL_SKILLS.map((s) => s.name)).toEqual([
       'Reading',
       'Writing',
@@ -128,7 +129,7 @@ describe('Validation, Calculations & Completion Tracking', () => {
       institutionId: 'inst1',
     })
 
-    // Enter 20/25 (80%) in UT-1 English and 0/80 (0%) in Half Yearly English
+    // Enter 20/80 in UT-1 English and an actual zero in Half Yearly English.
     p.academicMarks = p.academicMarks.map((m) => {
       if (m.examCode === 'ut1' && m.subjectCode === 'english') {
         return { ...m, marksObtained: 20 }
@@ -140,14 +141,23 @@ describe('Validation, Calculations & Completion Tracking', () => {
     })
 
     const ut1 = calculateExamPercentage(p, 'ut1', demoExamConfigs)
-    expect(ut1.percentage).toBeCloseTo(80)
+    expect(ut1.percentage).toBeCloseTo(25)
     expect(ut1.scoredSubjects).toBe(1)
 
     const hy = calculateExamPercentage(p, 'half_yearly', demoExamConfigs)
     expect(hy.percentage).toBe(0) // actual zero
 
     const overallAvg = calculateStudentAcademicAverage(p, demoExamConfigs)
-    expect(overallAvg).toBeCloseTo(40) // average of 80% and 0%
+    expect(overallAvg).toBeCloseTo(12.5)
+
+    for (const exam of ['ut1', 'half_yearly', 'annual'] as const) {
+      for (const configs of [[], demoExamConfigs]) {
+        expect(getMaxMarks(configs, exam, 'english')).toBe(80)
+        expect(getMaxMarks(configs, exam, 'computer')).toBe(50)
+        expect(getMaxMarks(configs, exam, 'gk')).toBe(50)
+      }
+    }
+    expect(getMaxMarks(demoExamConfigs, 'ut2', 'computer')).toBe(20)
   })
 
   it('marks behaviour complete only when all 7 parameters are rated', () => {
@@ -175,12 +185,12 @@ describe('Validation, Calculations & Completion Tracking', () => {
   })
 
   it('does not treat future months as overdue', () => {
-    // Reference date: August 15, 2026
-    const augRef = new Date(2026, 7, 15)
-    expect(isMonthDue('april', augRef, 2026)).toBe(true)
-    expect(isMonthDue('august', augRef, 2026)).toBe(true)
-    expect(isMonthDue('september', augRef, 2026)).toBe(false)
-    expect(isMonthDue('march', augRef, 2026)).toBe(false)
+    const december = new Date(2026, 11, 15)
+    expect(isMonthDue('november', december)).toBe(true)
+    expect(isMonthDue('december', december)).toBe(true)
+    expect(isMonthDue('january', december)).toBe(false)
+    expect(isMonthDue('june', new Date(2027, 5, 1))).toBe(true)
+    expect(isMonthDue('october', new Date(2027, 8, 30))).toBe(false)
 
     const p = createEmptyPortfolio({
       studentName: 'Test Student',
@@ -196,8 +206,8 @@ describe('Validation, Calculations & Completion Tracking', () => {
       institutionId: 'inst1',
     })
 
-    const comp = calculatePortfolioCompletion(p, demoExamConfigs, demoInstitution, augRef)
-    expect(comp.monthlyExpectedCount).toBe(4) // April, May, July, August
+    const comp = calculatePortfolioCompletion(p, demoExamConfigs, demoInstitution, december)
+    expect(comp.monthlyExpectedCount).toBe(2)
   })
 
   it('builds deterministic summaries and exact PDF filenames', () => {

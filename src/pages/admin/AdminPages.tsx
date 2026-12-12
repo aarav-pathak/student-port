@@ -789,6 +789,7 @@ export function AdminSettingsPage() {
   })
   const [threshold, setThreshold] = useState<string>('')
   const [saved, setSaved] = useState(false)
+  const [examError, setExamError] = useState('')
 
   if (!institution) return null
 
@@ -840,9 +841,10 @@ export function AdminSettingsPage() {
           <h2 className="font-heading text-sm font-semibold">
             Examination Maximum Marks Configuration
           </h2>
+          {examError && <p role="alert" className="mt-2 text-sm text-red-600 dark:text-red-400">{examError}</p>}
           <div className="mt-3 divide-y divide-slate-200/70 dark:divide-slate-800">
             {OFFICIAL_EXAMS.map((exam) => {
-              const cfg = examConfigs.find((c) => c.examCode === exam.code)
+              const cfg = examConfigs.find((c) => c.examCode === exam.code && c.subjectCode === 'all')
               return (
                 <div key={exam.code} className="flex items-center justify-between py-2.5 text-sm">
                   <span className="font-medium">{exam.name}</span>
@@ -851,15 +853,24 @@ export function AdminSettingsPage() {
                       type="number"
                       min={1}
                       max={200}
+                      key={cfg?.maxMarks ?? exam.defaultMaxMarks}
                       defaultValue={cfg?.maxMarks ?? exam.defaultMaxMarks}
+                      disabled={!cfg}
                       onBlur={async (e) => {
-                        if (cfg) {
-                          await dataService.updateExamConfig(
-                            cfg.id,
-                            Number(e.target.value) || exam.defaultMaxMarks,
-                            cfg.isDue
-                          )
+                        const input = e.currentTarget
+                        if (!cfg || input.valueAsNumber === cfg.maxMarks) return
+                        setExamError('')
+                        if (!input.value || !input.validity.valid) {
+                          input.value = String(cfg.maxMarks)
+                          setExamError('Enter a maximum between 1 and 200.')
+                          return
+                        }
+                        try {
+                          await dataService.updateExamConfig(cfg.id, input.valueAsNumber)
                           await queryClient.invalidateQueries({ queryKey: ['exam-configs'] })
+                        } catch {
+                          input.value = String(cfg.maxMarks)
+                          setExamError('Could not save the exam maximum. Try again.')
                         }
                       }}
                       className="h-8 w-20 rounded-lg border border-slate-200/90 bg-white/90 px-2 text-center text-xs tabular-nums dark:border-slate-700 dark:bg-slate-900"
