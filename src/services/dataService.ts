@@ -37,6 +37,7 @@ import {
 
 const STORAGE_KEY = 'classpulse_local_store_v1'
 const DEMO_SEED_VERSION = 6
+const CLASS8_SHEET_PORTFOLIOS = new Map(createDemoPortfolios().map((portfolio) => [portfolio.rollNo, portfolio]))
 
 interface LocalStoreState {
   institution: Institution
@@ -52,8 +53,25 @@ interface LocalStoreState {
 }
 
 function normalizeStoredPortfolio(portfolio: StudentPortfolio): StudentPortfolio {
+  const academicMarks = [...(portfolio.academicMarks ?? [])]
+  if (portfolio.institutionId === DEMO_INSTITUTION_ID && portfolio.className === '8') {
+    const sheetMarks = CLASS8_SHEET_PORTFOLIOS.get(portfolio.rollNo)?.academicMarks.filter(
+      (mark) => mark.examCode === 'ut1'
+    ) ?? []
+    for (const sheetMark of sheetMarks) {
+      const index = academicMarks.findIndex(
+        (mark) => mark.examCode === 'ut1' && mark.subjectCode === sheetMark.subjectCode
+      )
+      if (index === -1) {
+        academicMarks.push(sheetMark)
+      } else if ((academicMarks[index].marksObtained ?? null) === null && sheetMark.marksObtained !== null) {
+        academicMarks[index] = sheetMark
+      }
+    }
+  }
   return {
     ...portfolio,
+    academicMarks,
     classTeacherName: portfolio.classTeacherName === 'Sulochana Pathak'
       ? 'Sulochana Tripathi'
       : portfolio.classTeacherName,

@@ -342,13 +342,41 @@ const SUBJECT_ORDER: SubjectCode[] = [
   'sanskrit',
 ]
 
+const CLASS8_UT1_MARKS: Record<string, Array<number | null>> = {
+  '1': [14, 19, 12, 18, 16, 19, null, null],
+  '2': [14, 19, 12, 18, 16, 20, null, null],
+  '3': [9, null, 8, 15, null, 15, null, null],
+  '4': [17, 20, 15, 19, 15, 20, null, null],
+  '5': [11, 17, 10, 14, 15, 18, null, null],
+  '6': [12, 19, 12, 17, 14, 20, null, null],
+  '7': [16, 20, 9, 18, 17, 18, null, null],
+  '8': [13, 19, 11, 19, 15, 20, null, null],
+  '9': [13, 19, 11, 18, 17, 19, null, null],
+  '10': [17, 20, 15, 20, 18, 20, null, null],
+  '11': [8, 17, 5, 14, 12, 18, null, null],
+  '12': [null, 19, null, null, 15, null, null, null],
+  '13': [11, 18, 6, 12, 11, 17, null, null],
+  '14': [17, 20, 18, 20, 19, 18, null, null],
+  '15': [13, 17, 7, 19, 10, 18, null, null],
+  '16': [16, 19, 13, 18, 16, 19, null, null],
+  '17': [13, 20, 9, 19, 17, 20, null, null],
+  '18': [8, 18, null, null, 13, null, null, null],
+  '19': [12, 19, 5, 19, 12, 17, null, null],
+  '20': [17, 19, 9, 17, 15, null, null, null],
+  '21': [4, 17, 7, 17, 14, 20, null, null],
+  '22': [4, 16, 4, null, 11, 5, null, null],
+  '23': [9, 16, 3, 13, 12, 16, null, null],
+}
+
 export function createDemoPortfolios(): StudentPortfolio[] {
   return CLASS8_STUDENTS.map((s) => {
     const academicMarks = OFFICIAL_EXAMS.flatMap((exam) =>
       OFFICIAL_SUBJECTS.map((subject) => {
         const sIdx = SUBJECT_ORDER.indexOf(subject.code)
         let marksObtained: number | null = null
-        if (exam.code === 'half_yearly') {
+        if (exam.code === 'ut1') {
+          marksObtained = CLASS8_UT1_MARKS[s.rollNo][sIdx] ?? null
+        } else if (exam.code === 'half_yearly') {
           marksObtained = s.halfYearly[sIdx] ?? null
         } else if (exam.code === 'ut2') {
           marksObtained = s.ut2[sIdx] ?? null
