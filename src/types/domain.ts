@@ -41,7 +41,7 @@ export const OFFICIAL_EXAMS = [
 
 export type ExamCode = (typeof OFFICIAL_EXAMS)[number]['code']
 
-// The portfolio progress cycle runs from November through October.
+// Calendar order for teacher remarks and historical records.
 export const OFFICIAL_MONTHS = [
   { code: 'november', name: 'November', order: 1, calendarMonth: 11 },
   { code: 'december', name: 'December', order: 2, calendarMonth: 12 },
@@ -58,6 +58,7 @@ export const OFFICIAL_MONTHS = [
 ] as const
 
 export type MonthCode = (typeof OFFICIAL_MONTHS)[number]['code']
+export const PROGRESS_MONTHS = OFFICIAL_MONTHS.slice(0, 5)
 
 export const SKILL_CATEGORIES = ['Excellent', 'Good', 'Needs Improvement'] as const
 export type SkillRating = (typeof SKILL_CATEGORIES)[number]

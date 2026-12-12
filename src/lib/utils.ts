@@ -18,6 +18,11 @@ export function formatClassLabel(className: string, sectionName?: string | null)
   return sectionName ? `Class ${className} · Section ${sectionName}` : `Class ${className}`
 }
 
+export function joinPortfolioNotes(values: readonly string[]): string {
+  if (values.slice(1).every((value) => !value.trim())) return values[0] ?? ''
+  return values.filter((value) => value.trim()).join('\n')
+}
+
 export function findPortfolioRouteIndex(portfolios: StudentPortfolio[], routeId?: string): number {
   if (!routeId) return -1
   const index = portfolios.findIndex((record) => record.id === routeId || record.studentId === routeId)

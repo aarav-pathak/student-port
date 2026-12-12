@@ -5,6 +5,7 @@ import {
   OFFICIAL_MONTHS,
   OFFICIAL_SKILLS,
   OFFICIAL_SUBJECTS,
+  PROGRESS_MONTHS,
   type BehaviourCode,
   type ExamCode,
   type ExamConfiguration,
@@ -235,7 +236,7 @@ export function calculatePortfolioCompletion(
   }
 
   // Section 3: Monthly Progress Tracker (only due months count toward current completion)
-  const dueMonths = OFFICIAL_MONTHS.filter((m) => isMonthDue(m.code, referenceDate))
+  const dueMonths = PROGRESS_MONTHS.filter((m) => isMonthDue(m.code, referenceDate))
   const monthlyCompletedCount = dueMonths.filter((m) => {
     const rec = portfolio.monthlyProgress.find((p) => p.monthCode === m.code)
     return Boolean(rec && (rec.academicProgress.trim() || rec.remarks.trim()))
@@ -278,13 +279,10 @@ export function calculatePortfolioCompletion(
     missingItems.push('Behaviour & Personality ratings')
   }
 
-  // Section 6: Student's Strengths (3 points)
-  const filledStrengths = portfolio.strengths.filter((s) => s.trim().length > 0).length
-  if (filledStrengths === 3) {
+  // Section 6: Student's Strengths
+  const hasStrength = portfolio.strengths.some((text) => text.trim())
+  if (hasStrength) {
     sectionStatuses[6] = 'Completed'
-  } else if (filledStrengths > 0) {
-    sectionStatuses[6] = 'In Progress'
-    missingItems.push(`${3 - filledStrengths} strength point(s)`)
   } else {
     sectionStatuses[6] = 'Not Started'
     if (institution?.requiredNarrativeFields.requireStrengths ?? true) {
@@ -292,13 +290,10 @@ export function calculatePortfolioCompletion(
     }
   }
 
-  // Section 7: Areas Requiring Improvement (3 points)
-  const filledImprovements = portfolio.improvementAreas.filter((s) => s.trim().length > 0).length
-  if (filledImprovements === 3) {
+  // Section 7: Areas Requiring Improvement
+  const hasImprovement = portfolio.improvementAreas.some((text) => text.trim())
+  if (hasImprovement) {
     sectionStatuses[7] = 'Completed'
-  } else if (filledImprovements > 0) {
-    sectionStatuses[7] = 'In Progress'
-    missingItems.push(`${3 - filledImprovements} improvement area(s)`)
   } else {
     sectionStatuses[7] = 'Not Started'
     if (institution?.requiredNarrativeFields.requireImprovementAreas ?? true) {
@@ -354,8 +349,8 @@ export function calculatePortfolioCompletion(
   pushStatusScore(sectionStatuses[3], dueMonths.length > 0 ? monthlyCompletedCount / dueMonths.length : 1)
   pushStatusScore(sectionStatuses[4], skillsCompletedCount / OFFICIAL_SKILLS.length)
   pushStatusScore(sectionStatuses[5], behaviourStats.completedCount / OFFICIAL_BEHAVIOUR_PARAMETERS.length)
-  pushStatusScore(sectionStatuses[6], filledStrengths / 3)
-  pushStatusScore(sectionStatuses[7], filledImprovements / 3)
+  pushStatusScore(sectionStatuses[6], Number(hasStrength))
+  pushStatusScore(sectionStatuses[7], Number(hasImprovement))
   pushStatusScore(sectionStatuses[8], dueMonths.length > 0 ? Math.min(1, remarksCount / dueMonths.length) : 1)
   if (institution?.requiredNarrativeFields.requireParentFeedback) {
     pushStatusScore(sectionStatuses[9], hasFeedback ? 1 : 0)
@@ -372,11 +367,13 @@ export function calculatePortfolioCompletion(
   const annualScores = [
     s1Filled / 4,
     totalFilledMarks / totalFullMarks,
-    portfolio.monthlyProgress.filter((m) => m.academicProgress.trim() || m.remarks.trim()).length / OFFICIAL_MONTHS.length,
+    PROGRESS_MONTHS.filter((month) => portfolio.monthlyProgress.some(
+      (entry) => entry.monthCode === month.code && (entry.academicProgress.trim() || entry.remarks.trim())
+    )).length / PROGRESS_MONTHS.length,
     skillsCompletedCount / OFFICIAL_SKILLS.length,
     behaviourStats.completedCount / OFFICIAL_BEHAVIOUR_PARAMETERS.length,
-    filledStrengths / 3,
-    filledImprovements / 3,
+    Number(hasStrength),
+    Number(hasImprovement),
     Math.min(1, remarksCount / OFFICIAL_MONTHS.length),
     hasFeedback ? 1 : 0,
     filledOverall / 3,

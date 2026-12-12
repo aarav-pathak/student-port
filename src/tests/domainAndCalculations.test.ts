@@ -208,6 +208,15 @@ describe('Validation, Calculations & Completion Tracking', () => {
 
     const comp = calculatePortfolioCompletion(p, demoExamConfigs, demoInstitution, december)
     expect(comp.monthlyExpectedCount).toBe(2)
+
+    p.monthlyProgress.push({ monthCode: 'june', academicProgress: 'Saved earlier', remarks: '' })
+    p.strengths = ['Active listening', '', '']
+    p.improvementAreas = ['Mathematics problem solving', '', '']
+    const afterMarch = calculatePortfolioCompletion(p, demoExamConfigs, demoInstitution, new Date(2027, 5, 1))
+    expect(afterMarch.monthlyExpectedCount).toBe(5)
+    expect(afterMarch.monthlyCompletedCount).toBe(0)
+    expect(afterMarch.sectionStatuses[6]).toBe('Completed')
+    expect(afterMarch.sectionStatuses[7]).toBe('Completed')
   })
 
   it('builds deterministic summaries and exact PDF filenames', () => {

@@ -2,7 +2,7 @@ import {
   OFFICIAL_BEHAVIOUR_PARAMETERS,
   OFFICIAL_EXAMS,
   OFFICIAL_GRADED_SUBJECTS,
-  OFFICIAL_MONTHS,
+  PROGRESS_MONTHS,
   OFFICIAL_SKILLS,
   OFFICIAL_SUBJECTS,
   type AcademicSession,
@@ -421,7 +421,7 @@ export function createDemoPortfolios(): StudentPortfolio[] {
       classTeacherName: 'Sulochana Tripathi',
       academicMarks,
       academicGrades,
-      monthlyProgress: OFFICIAL_MONTHS.map((m) => ({
+      monthlyProgress: PROGRESS_MONTHS.map((m) => ({
         monthCode: m.code,
         academicProgress: '',
         remarks: '',

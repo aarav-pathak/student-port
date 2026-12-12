@@ -20,7 +20,7 @@ import {
   OFFICIAL_GRADED_SUBJECTS,
   OFFICIAL_BEHAVIOUR_PARAMETERS,
   OFFICIAL_EXAMS,
-  OFFICIAL_MONTHS,
+  PROGRESS_MONTHS,
   OFFICIAL_SKILLS,
   OFFICIAL_SUBJECTS,
   type AcademicSession,
@@ -248,7 +248,7 @@ export function createEmptyPortfolio(params: {
         gradeObtained: null,
       }))
     ),
-    monthlyProgress: OFFICIAL_MONTHS.map((m) => ({
+    monthlyProgress: PROGRESS_MONTHS.map((m) => ({
       monthCode: m.code,
       academicProgress: '',
       remarks: '',

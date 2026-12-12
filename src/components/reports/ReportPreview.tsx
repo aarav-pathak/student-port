@@ -177,7 +177,7 @@ export function ReportPreview({
           <h2 className="text-base font-bold text-slate-900">6. {OFFICIAL_SECTIONS[5].title}</h2>
           <ul className="mt-2 list-disc space-y-1.5 pl-6 text-[13px]">
             {model.strengths.map((s, idx) => (
-              <li key={idx} className="min-h-5 border-b border-slate-100 pb-1">
+              <li key={idx} className="min-h-5 whitespace-pre-line border-b border-slate-100 pb-1">
                 {s}
               </li>
             ))}
@@ -187,7 +187,7 @@ export function ReportPreview({
           <h2 className="mt-5 text-base font-bold text-slate-900">7. {OFFICIAL_SECTIONS[6].title}</h2>
           <ul className="mt-2 list-disc space-y-1.5 pl-6 text-[13px]">
             {model.improvementAreas.map((s, idx) => (
-              <li key={idx} className="min-h-5 border-b border-slate-100 pb-1">
+              <li key={idx} className="min-h-5 whitespace-pre-line border-b border-slate-100 pb-1">
                 {s}
               </li>
             ))}

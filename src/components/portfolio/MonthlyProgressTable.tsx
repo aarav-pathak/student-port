@@ -1,5 +1,5 @@
 import { CheckCircle2, Clock } from 'lucide-react'
-import { OFFICIAL_MONTHS, type MonthCode, type MonthlyProgressEntry } from '@/types/domain'
+import { PROGRESS_MONTHS, type MonthCode, type MonthlyProgressEntry } from '@/types/domain'
 import { isMonthDue } from '@/utils/calculations'
 
 export function MonthlyProgressTable({
@@ -45,7 +45,7 @@ export function MonthlyProgressTable({
             </tr>
           </thead>
           <tbody className="block divide-y divide-slate-200/70 dark:divide-slate-800 sm:table-row-group">
-            {OFFICIAL_MONTHS.map((month) => {
+            {PROGRESS_MONTHS.map((month) => {
               const rec = entries.find((e) => e.monthCode === month.code) ?? {
                 monthCode: month.code,
                 academicProgress: '',

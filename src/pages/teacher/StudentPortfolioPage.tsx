@@ -5,7 +5,6 @@ import { Link, useParams } from 'react-router-dom'
 import { DashboardLayout } from '@/components/layouts/DashboardLayout'
 import { AcademicMarksTable } from '@/components/portfolio/AcademicMarksTable'
 import { BehaviourDevelopmentTable } from '@/components/portfolio/BehaviourDevelopmentTable'
-import { ImprovementAreasEditor } from '@/components/portfolio/ImprovementAreasEditor'
 import { MonthlyProgressTable } from '@/components/portfolio/MonthlyProgressTable'
 import { MonthlyRemarksEditor } from '@/components/portfolio/MonthlyRemarksEditor'
 import { OverallProgressEditor } from '@/components/portfolio/OverallProgressEditor'
@@ -14,7 +13,7 @@ import { PortfolioCompletionRing } from '@/components/portfolio/PortfolioComplet
 import { PortfolioSection } from '@/components/portfolio/PortfolioSection'
 import { PortfolioSectionNavigator } from '@/components/portfolio/PortfolioSectionNavigator'
 import { SkillDevelopmentTable } from '@/components/portfolio/SkillDevelopmentTable'
-import { StrengthsEditor } from '@/components/portfolio/StrengthsEditor'
+import { PortfolioNoteEditor } from '@/components/portfolio/PortfolioNoteEditor'
 import { ReportPreview } from '@/components/reports/ReportPreview'
 import { AutosaveIndicator, type SaveStatus } from '@/components/shared/AutosaveIndicator'
 import { ErrorState } from '@/components/ui/ErrorState'
@@ -22,7 +21,7 @@ import { GlassButton } from '@/components/ui/GlassButton'
 import { GlassCard } from '@/components/ui/GlassCard'
 import { LoadingSkeleton } from '@/components/ui/LoadingSkeleton'
 import { useAuth } from '@/context/AuthContext'
-import { findPortfolioRouteIndex, formatClassLabel, getInitials } from '@/lib/utils'
+import { findPortfolioRouteIndex, formatClassLabel, getInitials, joinPortfolioNotes } from '@/lib/utils'
 import { dataService } from '@/services/dataService'
 import { downloadIndividualPortfolioPdf } from '@/services/pdfOfficial'
 import { OFFICIAL_SECTIONS, type StudentPortfolio } from '@/types/domain'
@@ -442,10 +441,11 @@ export function StudentPortfolioPage() {
               status={completion.sectionStatuses[6]}
               onSaveSection={!readOnly ? () => void persistDraft(draft) : undefined}
             >
-              <StrengthsEditor
-                values={draft.strengths}
+              <PortfolioNoteEditor
+                label="Strength"
+                value={joinPortfolioNotes(draft.strengths)}
                 onChange={(nextStrengths) =>
-                  updateDraft((p) => ({ ...p, strengths: nextStrengths }))
+                  updateDraft((p) => ({ ...p, strengths: [nextStrengths, '', ''] }))
                 }
               />
             </PortfolioSection>
@@ -457,10 +457,11 @@ export function StudentPortfolioPage() {
               status={completion.sectionStatuses[7]}
               onSaveSection={!readOnly ? () => void persistDraft(draft) : undefined}
             >
-              <ImprovementAreasEditor
-                values={draft.improvementAreas}
+              <PortfolioNoteEditor
+                label="Area for improvement"
+                value={joinPortfolioNotes(draft.improvementAreas)}
                 onChange={(nextImprovements) =>
-                  updateDraft((p) => ({ ...p, improvementAreas: nextImprovements }))
+                  updateDraft((p) => ({ ...p, improvementAreas: [nextImprovements, '', ''] }))
                 }
               />
             </PortfolioSection>

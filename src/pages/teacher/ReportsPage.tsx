@@ -20,7 +20,7 @@ import {
   downloadIndividualAnalyticsReport,
   downloadMonthlyClassProgressReport,
 } from '@/services/pdfReports'
-import { OFFICIAL_MONTHS, type MonthCode } from '@/types/domain'
+import { PROGRESS_MONTHS, type MonthCode } from '@/types/domain'
 
 export function ReportsPage() {
   const { user } = useAuth()
@@ -235,7 +235,7 @@ export function ReportsPage() {
                 onChange={(e) => setSelectedMonth(e.target.value as MonthCode)}
                 className="h-8 rounded-lg border border-slate-200/80 bg-white/80 px-2.5 text-xs dark:border-slate-700 dark:bg-slate-900"
               >
-                {OFFICIAL_MONTHS.map((m) => (
+                {PROGRESS_MONTHS.map((m) => (
                   <option key={m.code} value={m.code}>
                     {m.name}
                   </option>

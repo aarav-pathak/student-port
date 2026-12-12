@@ -10,7 +10,7 @@ import { useAuth } from '@/context/AuthContext'
 import { dataService } from '@/services/dataService'
 import {
   OFFICIAL_BEHAVIOUR_PARAMETERS,
-  OFFICIAL_MONTHS,
+  PROGRESS_MONTHS,
   OFFICIAL_SKILLS,
   SKILL_CATEGORIES,
   type BehaviourCode,
@@ -128,7 +128,7 @@ export function MonthlyProgressPage() {
               Bulk Monthly Progress Entry
             </h1>
             <p className="mt-0.5 text-sm text-slate-600 dark:text-slate-400">
-              Record academic progress and remarks from November through October.
+              Record academic progress and remarks from November through March.
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -137,7 +137,7 @@ export function MonthlyProgressPage() {
               onChange={(e) => setSelectedMonth(e.target.value as MonthCode)}
               className="h-9 rounded-xl border border-slate-200/80 bg-white/80 px-3 text-sm dark:border-slate-700 dark:bg-slate-900"
             >
-              {OFFICIAL_MONTHS.map((m) => (
+              {PROGRESS_MONTHS.map((m) => (
                 <option key={m.code} value={m.code}>
                   {m.name}
                 </option>

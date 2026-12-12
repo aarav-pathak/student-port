@@ -9,7 +9,7 @@ import { GlassCard } from '@/components/ui/GlassCard'
 import { LoadingSkeleton } from '@/components/ui/LoadingSkeleton'
 import { useAuth } from '@/context/AuthContext'
 import { dataService } from '@/services/dataService'
-import { OFFICIAL_MONTHS } from '@/types/domain'
+import { PROGRESS_MONTHS } from '@/types/domain'
 import { calculateClassAnalytics, isMonthDue } from '@/utils/calculations'
 import { generateClassSummary } from '@/utils/summaries'
 
@@ -131,10 +131,10 @@ export function ClassAnalyticsPage() {
         {/* Monthly Portfolio Completion */}
         <GlassCard>
           <h3 className="font-heading text-sm font-semibold text-slate-900 dark:text-slate-100">
-            Monthly Portfolio Completion (November–October)
+            Monthly Portfolio Completion (November–March)
           </h3>
           <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6">
-            {OFFICIAL_MONTHS.map((m) => {
+            {PROGRESS_MONTHS.map((m) => {
               const due = isMonthDue(m.code)
               const done = portfolios.filter((p) => {
                 const rec = p.monthlyProgress.find((item) => item.monthCode === m.code)

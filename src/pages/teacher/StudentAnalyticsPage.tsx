@@ -24,7 +24,7 @@ import { dataService } from '@/services/dataService'
 import { downloadIndividualPortfolioPdf } from '@/services/pdfOfficial'
 import {
   OFFICIAL_EXAMS,
-  OFFICIAL_MONTHS,
+  PROGRESS_MONTHS,
   OFFICIAL_SUBJECTS,
   type ExamCode,
   type SubjectCode,
@@ -268,7 +268,7 @@ export function StudentAnalyticsPage() {
               Monthly Development Timeline (April – March)
             </h2>
             <div className="mt-3 max-h-64 space-y-2 overflow-y-auto pr-1">
-              {OFFICIAL_MONTHS.map((m) => {
+              {PROGRESS_MONTHS.map((m) => {
                 const entry = student.monthlyProgress.find((p) => p.monthCode === m.code)
                 const hasContent = Boolean(
                   entry && (entry.academicProgress.trim() || entry.remarks.trim())

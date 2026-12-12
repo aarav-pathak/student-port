@@ -2,7 +2,7 @@ import jsPDF from 'jspdf'
 import autoTable from 'jspdf-autotable'
 import teacherSignature from '@/assets/teacher-signature.png?inline'
 import JSZip from 'jszip'
-import { buildPortfolioFilename, formatDateShort } from '@/lib/utils'
+import { buildPortfolioFilename, formatDateShort, joinPortfolioNotes } from '@/lib/utils'
 import {
   OFFICIAL_BEHAVIOUR_PARAMETERS,
   OFFICIAL_EXAMS,
@@ -11,6 +11,7 @@ import {
   OFFICIAL_SECTIONS,
   OFFICIAL_SKILLS,
   OFFICIAL_SUBJECTS,
+  PROGRESS_MONTHS,
   SKILL_CATEGORIES,
   type SkillRating,
   type StudentPortfolio,
@@ -26,8 +27,8 @@ export interface OfficialPortfolioReportModel {
     selected: SkillRating | null
   }>
   behaviourRows: string[][]
-  strengths: [string, string, string]
-  improvementAreas: [string, string, string]
+  strengths: [string]
+  improvementAreas: [string]
   monthlyRemarks: Array<{ monthName: string; remark: string }>
   parentFeedbackText: string
   overallProgress: {
@@ -86,7 +87,7 @@ export function buildOfficialPortfolioModel(
   ])
   const academicRows = [...numericAcademicRows, ...gradedAcademicRows]
 
-  const monthlyRows = OFFICIAL_MONTHS.map((month) => {
+  const monthlyRows = PROGRESS_MONTHS.map((month) => {
     if (!portfolio) return [month.name, '', '']
     const found = portfolio.monthlyProgress.find((m) => m.monthCode === month.code)
     return [month.name, found?.academicProgress ?? '', found?.remarks ?? '']
@@ -103,13 +104,6 @@ export function buildOfficialPortfolioModel(
     const found = portfolio.behaviour.find((b) => b.parameterCode === param.code)
     return [param.name, found?.rating !== null && found?.rating !== undefined ? `${found.rating}/10` : '']
   })
-
-  const strengths: [string, string, string] = portfolio
-    ? portfolio.strengths
-    : ['', '', '']
-  const improvementAreas: [string, string, string] = portfolio
-    ? portfolio.improvementAreas
-    : ['', '', '']
 
   const monthlyRemarks = OFFICIAL_MONTHS.map((month) => {
     const found = portfolio?.teacherMonthlyRemarks.find((r) => r.monthCode === month.code)
@@ -130,8 +124,8 @@ export function buildOfficialPortfolioModel(
     monthlyRows,
     skillRows,
     behaviourRows,
-    strengths,
-    improvementAreas,
+    strengths: [joinPortfolioNotes(portfolio?.strengths ?? [])],
+    improvementAreas: [joinPortfolioNotes(portfolio?.improvementAreas ?? [])],
     monthlyRemarks,
     parentFeedbackText,
     overallProgress,

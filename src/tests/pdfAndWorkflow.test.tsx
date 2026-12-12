@@ -34,15 +34,16 @@ function testPortfolio() {
 describe('PDF Generation, Preview Model & UI Workflows', () => {
   it('generates individual and blank official PDFs matching the 10-section model', () => {
     const sample = testPortfolio()
+    sample.strengths = ['Active listening', 'Team collaboration', '']
     const model = buildOfficialPortfolioModel(sample)
     expect(model.personalInfo).toHaveLength(7)
     expect(model.personalInfo.map((item) => item.label)).not.toContain('Section')
     expect(model.academicRows).toHaveLength(9)
-    expect(model.monthlyRows).toHaveLength(12)
+    expect(model.monthlyRows.map(([month]) => month)).toEqual(['November', 'December', 'January', 'February', 'March'])
     expect(model.skillRows).toHaveLength(6)
     expect(model.behaviourRows).toHaveLength(7)
-    expect(model.strengths).toHaveLength(3)
-    expect(model.improvementAreas).toHaveLength(3)
+    expect(model.strengths).toEqual(['Active listening\nTeam collaboration'])
+    expect(model.improvementAreas).toHaveLength(1)
 
     const individualPdf = createIndividualPortfolioPdf(sample)
     expect(individualPdf.getNumberOfPages()).toBeGreaterThanOrEqual(2)
