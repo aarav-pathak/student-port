@@ -33,7 +33,7 @@ export type GradedSubjectCode = (typeof OFFICIAL_GRADED_SUBJECTS)[number]['code'
 export type SchoolGrade = 'A' | 'B' | 'C'
 
 export const OFFICIAL_EXAMS = [
-  { code: 'ut1', name: 'UT-1', order: 1, defaultMaxMarks: 80, computerAndGkMaxMarks: 50, typicalMonthIndex: 4 }, // August
+  { code: 'ut1', name: 'UT-1', order: 1, defaultMaxMarks: 20, computerAndGkMaxMarks: 20, typicalMonthIndex: 4 }, // August
   { code: 'half_yearly', name: 'Half Yearly', order: 2, defaultMaxMarks: 80, computerAndGkMaxMarks: 50, typicalMonthIndex: 6 }, // October
   { code: 'ut2', name: 'Unit Test II', order: 3, defaultMaxMarks: 20, computerAndGkMaxMarks: 20, typicalMonthIndex: 8 },
   { code: 'annual', name: 'Annual', order: 4, defaultMaxMarks: 80, computerAndGkMaxMarks: 50, typicalMonthIndex: 11 }, // March

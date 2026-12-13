@@ -129,7 +129,7 @@ describe('Validation, Calculations & Completion Tracking', () => {
       institutionId: 'inst1',
     })
 
-    // Enter 20/80 in UT-1 English and an actual zero in Half Yearly English.
+    // Enter 20/20 in UT-1 English and an actual zero in Half Yearly English.
     p.academicMarks = p.academicMarks.map((m) => {
       if (m.examCode === 'ut1' && m.subjectCode === 'english') {
         return { ...m, marksObtained: 20 }
@@ -141,23 +141,28 @@ describe('Validation, Calculations & Completion Tracking', () => {
     })
 
     const ut1 = calculateExamPercentage(p, 'ut1', demoExamConfigs)
-    expect(ut1.percentage).toBeCloseTo(25)
+    expect(ut1.percentage).toBeCloseTo(100)
     expect(ut1.scoredSubjects).toBe(1)
 
     const hy = calculateExamPercentage(p, 'half_yearly', demoExamConfigs)
     expect(hy.percentage).toBe(0) // actual zero
 
     const overallAvg = calculateStudentAcademicAverage(p, demoExamConfigs)
-    expect(overallAvg).toBeCloseTo(12.5)
+    expect(overallAvg).toBeCloseTo(50)
 
-    for (const exam of ['ut1', 'half_yearly', 'annual'] as const) {
+    for (const exam of ['half_yearly', 'annual'] as const) {
       for (const configs of [[], demoExamConfigs]) {
         expect(getMaxMarks(configs, exam, 'english')).toBe(80)
         expect(getMaxMarks(configs, exam, 'computer')).toBe(50)
         expect(getMaxMarks(configs, exam, 'gk')).toBe(50)
       }
     }
-    expect(getMaxMarks(demoExamConfigs, 'ut2', 'computer')).toBe(20)
+    for (const exam of ['ut1', 'ut2'] as const) {
+      for (const subject of OFFICIAL_SUBJECTS) {
+        expect(getMaxMarks([], exam, subject.code)).toBe(20)
+        expect(getMaxMarks(demoExamConfigs, exam, subject.code)).toBe(20)
+      }
+    }
   })
 
   it('marks behaviour complete only when all 7 parameters are rated', () => {

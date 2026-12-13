@@ -108,6 +108,12 @@ function getInitialStore(): LocalStoreState {
   if (currentSeed) {
     return {
       ...saved,
+      examConfigs: saved.examConfigs.map((config) =>
+        config.classId === DEMO_CLASS_ID && config.academicSessionId === DEMO_SESSION_ID &&
+        (config.examCode === 'ut1' || config.examCode === 'ut2')
+          ? { ...config, maxMarks: 20 }
+          : config
+      ),
       profiles: saved.profiles.map((profile) => profile.fullName === 'Sulochana Pathak'
         ? { ...profile, fullName: 'Sulochana Tripathi' }
         : profile),
