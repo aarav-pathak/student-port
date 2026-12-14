@@ -27,6 +27,9 @@ import { downloadIndividualPortfolioPdf } from '@/services/pdfOfficial'
 import { OFFICIAL_SECTIONS, type StudentPortfolio } from '@/types/domain'
 import { calculatePortfolioCompletion } from '@/utils/calculations'
 
+const personalLabel = 'block min-w-0 text-sm font-medium text-slate-700 dark:text-slate-300'
+const personalControl = 'mt-1 block min-w-0 w-full px-3 text-base sm:text-sm'
+
 export function StudentPortfolioPage() {
   const { studentId } = useParams<{ studentId: string }>()
   const { user } = useAuth()
@@ -256,118 +259,120 @@ export function StudentPortfolioPage() {
               onSaveSection={!readOnly ? () => void persistDraft(draft) : undefined}
             >
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                    Student’s Name *
-                  </label>
+                <label className={personalLabel}>
+                  Student’s name <span aria-hidden="true">*</span>
                   <input
                     type="text"
                     value={draft.studentName}
-                    onChange={(e) =>
-                      updateDraft((p) => ({ ...p, studentName: e.target.value }))
-                    }
-                    className="h-10 w-full rounded-lg border border-slate-200/90 bg-white/90 px-3 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                    onChange={(e) => updateDraft((p) => ({ ...p, studentName: e.target.value }))}
+                    className={personalControl}
                   />
-                </div>
+                </label>
 
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                    Father’s/Mother’s Name
-                  </label>
-                  <input
-                    type="text"
+                <label className={personalLabel}>
+                  Parents’ names
+                  <textarea
+                    rows={2}
                     value={draft.parentName}
-                    onChange={(e) =>
-                      updateDraft((p) => ({ ...p, parentName: e.target.value }))
-                    }
-                    className="h-10 w-full rounded-lg border border-slate-200/90 bg-white/90 px-3 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                    onChange={(e) => updateDraft((p) => ({ ...p, parentName: e.target.value }))}
+                    className={`${personalControl} resize-y py-2`}
                   />
-                </div>
+                </label>
 
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                    Admission No.
-                  </label>
-                  <input
-                    type="text"
-                    value={draft.admissionNo ?? ''}
-                    onChange={(e) => updateDraft((p) => ({ ...p, admissionNo: e.target.value }))}
-                    className="h-10 w-full rounded-lg border border-slate-200/90 bg-white/90 px-3 text-sm tabular-nums text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                  />
-                </div>
-
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-500">Class</label>
-                  <input
-                    type="text"
-                    disabled
-                    value={draft.className}
-                    className="h-10 w-full rounded-lg border border-slate-200/70 bg-slate-100 px-3 text-sm text-slate-600 dark:border-slate-800 dark:bg-slate-800/70 dark:text-slate-400"
-                  />
-                </div>
-
-                {classSections.length > 0 && <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                    Section
-                  </label>
-                  <select
-                    value={draft.sectionId ?? ''}
-                    onChange={(e) => {
-                      const sec = classSections.find((s) => s.id === e.target.value)
-                      updateDraft((p) => ({
-                        ...p,
-                        sectionId: e.target.value || null,
-                        sectionName: sec?.name ?? p.sectionName,
-                      }))
-                    }}
-                    className="h-10 w-full rounded-lg border border-slate-200/90 bg-white/90 px-3 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                  >
-                    {classSections.map((sec) => (
-                      <option key={sec.id} value={sec.id}>
-                        {sec.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>}
-
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                    Roll No. *
-                  </label>
+                <label className={personalLabel}>
+                  Roll number <span aria-hidden="true">*</span>
                   <input
                     type="text"
                     value={draft.rollNo}
                     onChange={(e) => updateDraft((p) => ({ ...p, rollNo: e.target.value }))}
-                    className="h-10 w-full rounded-lg border border-slate-200/90 bg-white/90 px-3 text-sm tabular-nums text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                    className={`${personalControl} tabular-nums`}
                   />
-                </div>
+                </label>
 
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                    Date of Birth
-                  </label>
+                <label className={personalLabel}>
+                  Admission number
+                  <input
+                    type="text"
+                    value={draft.admissionNo ?? ''}
+                    onChange={(e) => updateDraft((p) => ({ ...p, admissionNo: e.target.value }))}
+                    className={`${personalControl} tabular-nums`}
+                  />
+                </label>
+
+                <label className={personalLabel}>
+                  Date of birth
                   <input
                     type="date"
                     max={new Date().toISOString().split('T')[0]}
                     value={draft.dateOfBirth}
-                    onChange={(e) =>
-                      updateDraft((p) => ({ ...p, dateOfBirth: e.target.value }))
-                    }
-                    className="h-10 w-full rounded-lg border border-slate-200/90 bg-white/90 px-3 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                    onChange={(e) => updateDraft((p) => ({ ...p, dateOfBirth: e.target.value }))}
+                    className={personalControl}
                   />
-                </div>
+                </label>
 
-                <div className="sm:col-span-2">
-                  <label className="mb-1 block text-xs font-medium text-slate-500">
-                    Class Teacher
-                  </label>
+                <label className={personalLabel}>
+                  House
                   <input
                     type="text"
-                    disabled
-                    value={draft.classTeacherName}
-                    className="h-10 w-full rounded-lg border border-slate-200/70 bg-slate-100 px-3 text-sm text-slate-600 dark:border-slate-800 dark:bg-slate-800/70 dark:text-slate-400"
+                    value={draft.house ?? ''}
+                    onChange={(e) => updateDraft((p) => ({ ...p, house: e.target.value }))}
+                    className={personalControl}
                   />
-                </div>
+                </label>
+
+                <label className={personalLabel}>
+                  Contact number
+                  <input
+                    type="tel"
+                    value={draft.contactPhone ?? ''}
+                    onChange={(e) => updateDraft((p) => ({ ...p, contactPhone: e.target.value }))}
+                    className={`${personalControl} tabular-nums`}
+                  />
+                </label>
+
+                <label className={personalLabel}>
+                  Class
+                  <input type="text" disabled value={draft.className} className={personalControl} />
+                </label>
+
+                {classSections.length > 0 && (
+                  <label className={personalLabel}>
+                    Section
+                    <select
+                      value={draft.sectionId ?? ''}
+                      onChange={(e) => {
+                        const sec = classSections.find((s) => s.id === e.target.value)
+                        updateDraft((p) => ({
+                          ...p,
+                          sectionId: e.target.value || null,
+                          sectionName: sec?.name ?? p.sectionName,
+                        }))
+                      }}
+                      className={personalControl}
+                    >
+                      {classSections.map((sec) => (
+                        <option key={sec.id} value={sec.id}>
+                          {sec.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+
+                <label className={`${personalLabel} sm:col-span-2`}>
+                  Address
+                  <textarea
+                    rows={2}
+                    value={draft.homeAddress ?? ''}
+                    onChange={(e) => updateDraft((p) => ({ ...p, homeAddress: e.target.value }))}
+                    className={`${personalControl} resize-y py-2`}
+                  />
+                </label>
+
+                <label className={`${personalLabel} sm:col-span-2`}>
+                  Class teacher
+                  <input type="text" disabled value={draft.classTeacherName} className={personalControl} />
+                </label>
               </div>
             </PortfolioSection>
 

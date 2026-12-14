@@ -287,6 +287,9 @@ export interface StudentPortfolio {
   sectionName: string
   rollNo: string
   dateOfBirth: string // YYYY-MM-DD
+  house?: string
+  contactPhone?: string
+  homeAddress?: string
   classTeacherName: string
   // Section 2
   academicMarks: AcademicMarkEntry[]

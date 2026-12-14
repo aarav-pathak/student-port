@@ -631,6 +631,15 @@ export const dataService = {
     if (user.role === 'administrator') {
       throw new Error('Administrator accounts are read-only.')
     }
+    const personalDetails = {
+      studentName: sanitizeText(updated.studentName),
+      parentName: sanitizeText(updated.parentName),
+      admissionNo: sanitizeText(updated.admissionNo ?? ''),
+      rollNo: sanitizeText(updated.rollNo),
+      house: updated.house?.trim(),
+      contactPhone: updated.contactPhone?.trim(),
+      homeAddress: updated.homeAddress?.trim(),
+    }
     if (shouldUseRemote()) {
       const { data: current, error: readError } = await supabase!
         .from('classpulse_portfolio_records')
@@ -649,10 +658,7 @@ export const dataService = {
 
       const saved: StudentPortfolio = {
         ...updated,
-        studentName: sanitizeText(updated.studentName),
-        parentName: sanitizeText(updated.parentName),
-        admissionNo: sanitizeText(updated.admissionNo ?? ''),
-        rollNo: sanitizeText(updated.rollNo),
+        ...personalDetails,
         updatedAt: new Date().toISOString(),
         version: currentVersion + 1,
       }
@@ -691,7 +697,7 @@ export const dataService = {
     }
 
     // Roll number uniqueness check
-    const normalizedRoll = sanitizeText(updated.rollNo).toLowerCase()
+    const normalizedRoll = personalDetails.rollNo.toLowerCase()
     const rollConflict = store.portfolios.some(
       (p) =>
         p.id !== updated.id &&
@@ -710,10 +716,7 @@ export const dataService = {
 
     const saved: StudentPortfolio = {
       ...updated,
-      studentName: sanitizeText(updated.studentName),
-      parentName: sanitizeText(updated.parentName),
-      admissionNo: sanitizeText(updated.admissionNo ?? ''),
-      rollNo: sanitizeText(updated.rollNo),
+      ...personalDetails,
       updatedAt: new Date().toISOString(),
       version: existing.version + 1,
     }
